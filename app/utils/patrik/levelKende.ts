@@ -1,5 +1,6 @@
 // 3. pálya – 15:30, otthon: vigyázni kell Kendére, aki mászkál és mindenhova odakakil.
-// Patrik kapja el, mielőtt a lépcsőhöz vagy a konnektorhoz ér, és takarítsa fel a kakikat.
+// Patrik kapja el, mielőtt a lépcsőhöz ér, és takarítsa fel a kakikat – ehhez felmosó kell (asztal, sarok).
+// Ha felmosó nélkül lép kakiba, 1 mp-re leragad.
 import { drawKende, drawPatrikTop } from './sprites'
 import { type GameInput, H, hud, type Level, type LevelState, Popup, W, clamp, emoji, rng } from './types'
 
@@ -13,17 +14,23 @@ const FURNITURE: (Box & { kind: 'kanape' | 'asztal' | 'tv' | 'polc' })[] = [
 ]
 const DANGERS: (Box & { name: string })[] = [
   { x: 665, y: 60, w: 100, h: 120, name: 'lépcső' },
-  { x: 32, y: 120, w: 34, h: 50, name: 'konnektor' },
 ]
+// Felmosó-állomások: az asztalon és a bal alsó sarokban (vödörrel)
+const MOPS = [{ x: 390, y: 168 }, { x: 52, y: 414 }]
+const MOP_USES = 4
 const PEN = { x: 400, y: 380 }
 const TIME = 60
 
 export class KendeLevel implements Level {
   state: LevelState = 'playing'
   stars = 0
+  score = 0
   summary = ''
   private px = 400
-  private py = 300
+  private py = 120
+  private mop = 0 // hány kakit tud még feltakarítani a kezében lévő felmosó
+  private stuck = 0
+  private stuckImmune = 0
   private pdir = 0
   private pmove = false
   private kx = PEN.x
@@ -42,6 +49,21 @@ export class KendeLevel implements Level {
   private popup = new Popup()
   private r = rng(Date.now() & 0xffff)
   private bubble = { text: '', t: 0 }
+
+  constructor() {
+    // Patrik mindig máshonnan indul, messze Kendétől
+    for (let i = 0; i < 200; i++) {
+      const x = ROOM.x + 30 + this.r() * (ROOM.w - 60)
+      const y = ROOM.y + 30 + this.r() * (ROOM.h - 60)
+      const inside = FURNITURE.some(f => x + 18 > f.x && x - 18 < f.x + f.w && y + 18 > f.y && y - 18 < f.y + f.h)
+        || DANGERS.some(d => x > d.x - 20 && x < d.x + d.w + 20 && y > d.y - 20 && y < d.y + d.h + 20)
+      if (!inside && Math.hypot(x - PEN.x, y - PEN.y) > 330) {
+        this.px = x
+        this.py = y
+        break
+      }
+    }
+  }
 
   update(dt: number, inp: GameInput) {
     this.t += dt
@@ -62,17 +84,31 @@ export class KendeLevel implements Level {
         dy = ey
       }
     }
+    this.stuckImmune = Math.max(0, this.stuckImmune - dt)
+    if (this.stuck > 0) {
+      this.stuck -= dt
+      dx = 0
+      dy = 0
+    }
     this.pmove = !!(dx || dy)
     if (this.pmove) {
       const len = Math.hypot(dx, dy)
+      const sp = this.mop > 0 ? 215 : 240
       this.pdir = Math.atan2(dy, dx)
-      this.moveWithCollision('p', (dx / len) * 240 * dt, (dy / len) * 240 * dt)
+      this.moveWithCollision('p', (dx / len) * sp * dt, (dy / len) * sp * dt)
+    }
+    // felmosó felvétele / kiöblítése
+    for (const m of MOPS) {
+      if (Math.hypot(m.x - this.px, m.y - this.py) < 42 && this.mop < MOP_USES) {
+        if (this.mop === 0) this.popup.show('FELMOSÓ!', '#38bdf8', 0.7)
+        this.mop = MOP_USES
+      }
     }
 
     // Kende kakil – akkor is, ha épp a járókában ül
     this.poopIn -= dt
     if (this.poopIn <= 0) {
-      this.poopIn = 2.6 + this.r() * 2.2
+      this.poopIn = 3.8 + this.r() * 2.2
       this.poops.push({ x: this.kx - Math.cos(this.kdir) * 16, y: this.ky - Math.sin(this.kdir) * 16 + (this.sit > 0 ? 26 : 0), age: 0 })
       this.say('💩 hehe')
     }
@@ -85,9 +121,9 @@ export class KendeLevel implements Level {
       this.turn -= dt
       if (this.turn <= 0) {
         this.turn = 0.8 + this.r() * 1.4
-        // 45% eséllyel a legközelebbi veszély felé indul – a kisöcsik már csak ilyenek
-        if (this.r() < 0.45) {
-          const d = DANGERS[this.r() < 0.6 ? 0 : 1]!
+        // 40% eséllyel a lépcső felé indul – a kisöcsik már csak ilyenek
+        if (this.r() < 0.4) {
+          const d = DANGERS[0]!
           this.kdir = Math.atan2(d.y + d.h / 2 - this.ky, d.x + d.w / 2 - this.kx) + (this.r() - 0.5) * 0.6
         }
         else {
@@ -96,13 +132,13 @@ export class KendeLevel implements Level {
       }
       const bumped = this.moveWithCollision('k', Math.cos(this.kdir) * this.kspeed * dt, Math.sin(this.kdir) * this.kspeed * dt)
       if (bumped) this.kdir += Math.PI / 2 + this.r()
-      this.kspeed = Math.min(120, 62 + (TIME - this.time) * 1.1)
+      this.kspeed = 58 + (TIME - this.time) * 1.6 // egyre gyorsabb, a végén ~155
 
       // veszély?
       for (const d of DANGERS) {
         if (this.kx > d.x && this.kx < d.x + d.w && this.ky > d.y && this.ky < d.y + d.h) {
           this.hearts--
-          this.popup.show(d.name === 'lépcső' ? 'A LÉPCSŐ!' : 'KONNEKTOR!', '#f87171', 1.2)
+          this.popup.show('A LÉPCSŐ!', '#f87171', 1.2)
           this.toPen()
           if (this.hearts <= 0) {
             this.state = 'lost'
@@ -119,12 +155,21 @@ export class KendeLevel implements Level {
       this.popup.show('ELKAPTAD!', '#4ade80', 0.8)
       this.toPen()
     }
-    // takarítás
+    // takarítás felmosóval – nélküle a kakiba lépés leragaszt
     this.poops = this.poops.filter((p) => {
       p.age += dt
-      if (Math.hypot(p.x - this.px, p.y - this.py) < 24) {
-        this.cleaned++
-        return false
+      if (Math.hypot(p.x - this.px, p.y - this.py) < 22) {
+        if (this.mop > 0) {
+          this.mop--
+          this.cleaned++
+          if (this.mop === 0) this.popup.show('KÉSZ A FELMOSÓ – ÖBLÍTSD KI!', '#38bdf8', 1)
+          return false
+        }
+        if (this.stuckImmune <= 0) {
+          this.stuck = 1
+          this.stuckImmune = 1.8
+          this.popup.show('RAGACS! 🤢', '#a3e635', 0.9)
+        }
       }
       return true
     })
@@ -144,7 +189,8 @@ export class KendeLevel implements Level {
     this.time = 0
     this.state = 'won'
     const left = this.poops.length
-    this.stars = this.hearts === 3 && left <= 1 ? 3 : this.hearts >= 2 && left <= 3 ? 2 : 1
+    this.stars = this.hearts === 3 && left <= 2 ? 3 : this.hearts >= 2 && left <= 5 ? 2 : 1
+    this.score = Math.max(0, this.cleaned * 55 + Math.min(this.catches, 25) * 8 + this.hearts * 100 - left * 30)
     this.summary = `Anya hazaért! ${this.cleaned} kaki feltakarítva, ${this.catches}× kaptad el Kendét, ${left} kaki maradt a földön.`
   }
 
@@ -204,13 +250,6 @@ export class KendeLevel implements Level {
     ctx.strokeRect(st.x, st.y, st.w, st.h)
     ctx.setLineDash([])
     this.label(ctx, 'LÉPCSŐ', st.x + st.w / 2, st.y + st.h + 14)
-    const so = DANGERS[1]!
-    ctx.fillStyle = '#f8fafc'
-    ctx.fillRect(so.x + 2, so.y + 12, 20, 26)
-    ctx.fillStyle = '#111827'
-    ctx.fillRect(so.x + 8, so.y + 18, 3, 6)
-    ctx.fillRect(so.x + 14, so.y + 18, 3, 6)
-    emoji(ctx, '⚡', so.x + 40, so.y + 25, 20)
 
     // bútorok
     for (const f of FURNITURE) {
@@ -228,8 +267,8 @@ export class KendeLevel implements Level {
         ctx.beginPath()
         ctx.roundRect(f.x, f.y, f.w, f.h, 8)
         ctx.fill()
-        emoji(ctx, '🎮', f.x + 35, f.y + 40, 30)
-        emoji(ctx, '🏓', f.x + 85, f.y + 38, 26)
+        emoji(ctx, '🎮', f.x + 28, f.y + 50, 26)
+        emoji(ctx, '🏓', f.x + 92, f.y + 52, 22)
       }
       else if (f.kind === 'tv') {
         ctx.fillStyle = '#111827'
@@ -255,11 +294,21 @@ export class KendeLevel implements Level {
     ctx.strokeRect(PEN.x - 36, PEN.y - 30, 72, 52)
     ctx.setLineDash([])
 
+    // felmosó-állomások (vödör + felmosó)
+    for (const m of MOPS) {
+      ctx.save()
+      ctx.globalAlpha = this.mop > 0 ? 0.55 : 1
+      this.drawMop(ctx, m.x, m.y)
+      ctx.restore()
+    }
+
     // kakik
     for (const p of this.poops) emoji(ctx, '💩', p.x, p.y, 24 + Math.sin(p.age * 6) * 1.5)
 
     drawKende(ctx, this.kx, this.ky, this.kdir, this.t, this.sit <= 0)
+    if (this.mop > 0) this.drawMop(ctx, this.px + 16, this.py + 6, 0.7)
     drawPatrikTop(ctx, this.px, this.py, this.pdir, this.t, this.pmove)
+    if (this.stuck > 0) emoji(ctx, '🤢', this.px, this.py - 30, 20)
 
     if (this.bubble.t > 0) {
       ctx.save()
@@ -275,8 +324,33 @@ export class KendeLevel implements Level {
       ctx.restore()
     }
 
-    hud(ctx, [`⏱ ${Math.ceil(this.time)} mp`, `❤️ ${'♥'.repeat(Math.max(0, this.hearts))}`, `💩 ${this.cleaned}`], '15:30')
+    hud(ctx, [`⏱ ${Math.ceil(this.time)} mp`, `❤️ ${'♥'.repeat(Math.max(0, this.hearts))}`, `💩 ${this.cleaned}`, `🧽 ${this.mop}/${MOP_USES}`], '15:30')
     this.popup.draw(ctx, W / 2, 230)
+  }
+
+  private drawMop(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    ctx.fillStyle = '#3b82f6' // vödör
+    ctx.beginPath()
+    ctx.moveTo(-14, -4)
+    ctx.lineTo(14, -4)
+    ctx.lineTo(10, 14)
+    ctx.lineTo(-10, 14)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = '#a16207' // nyél
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(4, 4)
+    ctx.lineTo(18, -28)
+    ctx.stroke()
+    ctx.fillStyle = '#e5e7eb' // fej
+    ctx.beginPath()
+    ctx.ellipse(2, 6, 9, 5, 0.4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
   private label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {

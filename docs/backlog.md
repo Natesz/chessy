@@ -283,6 +283,12 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - Csillagok és pálya-feloldás a böngészőben, „A nap hőse” oklevél
 - Botos teljesíthetőség-ellenőrzés; Playwright e2e teszt
 
+### Patch-ek
+
+| Patch | Hiba | Megoldás |
+|-------|------|----------|
+| `iter-08-patch-01-patrik-feedback.md` | Túl könnyű villamos; konnektor; Patrik Kende mellől indul; nincs felmosó; „Apa”; nincs ranglista | Változó ugrás + korlát/állvány akadályok, 2 nekimenés = késés; csak lépcső; véletlen kezdőhely; felmosó + leragadás; Fater; zöldfesték/béna fater feliratok; pontszám + ranglista |
+
 ---
 
 ## Iteráció 09 – Eszter cukrászdája (karácsonyi ajándékjáték)

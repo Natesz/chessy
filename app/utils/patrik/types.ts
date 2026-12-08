@@ -20,6 +20,8 @@ export type LevelState = 'playing' | 'won' | 'lost'
 export interface Level {
   state: LevelState
   stars: number
+  /** Pontszám a ranglistához (csak teljesített pályánál számít). */
+  score: number
   /** Rövid szöveg az eredményhez (pl. „9 védés a 12-ből”). */
   summary: string
   update(dt: number, inp: GameInput): void
@@ -92,7 +94,12 @@ export class Popup {
     if (this.t <= 0) return
     ctx.save()
     ctx.globalAlpha = Math.min(1, this.t * 2)
-    ctx.font = '28px "Press Start 2P", monospace'
+    let size = 28
+    ctx.font = `${size}px "Press Start 2P", monospace`
+    while (ctx.measureText(this.text).width > W - 60 && size > 12) {
+      size -= 2
+      ctx.font = `${size}px "Press Start 2P", monospace`
+    }
     ctx.textAlign = 'center'
     ctx.lineWidth = 6
     ctx.strokeStyle = '#0b1026'

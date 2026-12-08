@@ -14,6 +14,7 @@ interface Shot { tx: number, ty: number, curve: number, dur: number }
 export class KeeperLevel implements Level {
   state: LevelState = 'playing'
   stars = 0
+  score = 0
   summary = ''
   private kx = W / 2
   private jumpT = 0 // 0 = áll, >0 = ugrás folyamatban (mp)
@@ -71,7 +72,7 @@ export class KeeperLevel implements Level {
       this.lastSaved = Math.abs(shot.tx - this.kx) < reachX && shot.ty > reachTop && shot.ty < reachBottom
       if (this.lastSaved) {
         this.saves++
-        this.popup.show(['VÉDÉS!', 'MICSODA BRAVÚR!', 'NEM JUT ÁT!', 'FAL VAGY!'][this.saves % 4]!, '#4ade80')
+        this.popup.show(['VÉDÉS!', 'FOGSZ, MINT A ZÖLDFESTÉK!', 'MICSODA BRAVÚR!', 'NEM JUT ÁT!', 'FAL VAGY!'][this.saves % 5]!, '#4ade80')
       }
       else {
         this.popup.show('GÓL…', '#f87171')
@@ -92,6 +93,7 @@ export class KeeperLevel implements Level {
     if (this.saves >= NEED) {
       this.state = 'won'
       this.stars = this.saves >= 11 ? 3 : this.saves >= 9 ? 2 : 1
+      this.score = this.saves * 80
       this.summary = `${this.saves} védés ${SHOTS} lövésből. A tesitanár is megtapsolt! 👏`
     }
     else {

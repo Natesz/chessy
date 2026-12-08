@@ -45,6 +45,7 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 - **Saját arcade játék** egy 13 éves fiúnak, amelyben ő a főszereplő, és egy teljes napját játssza végig
 - **4 pálya**: elérni a villamost (futás, ugrálás), kapusként védeni a tesiórán, vigyázni az 1 éves öccsére, aki mindenhova odakakil, és este pingpongozni apával a parkban
 - Billentyűzettel és telefonon érintéssel is játszható; pályánként 1–3 csillag, a végén „A nap hőse” oklevél
+- **Javítás (patch-01)**: nehezebb villamosos pálya (kis és nagy ugrás, magas korlát, állvány), Kendénél felmosóval kell takarítani és a kakiba lépve leragadsz, a pályák után ranglista
 - A haladás a böngészőben megmarad
 
 ---

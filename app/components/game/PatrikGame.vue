@@ -26,6 +26,36 @@ function saveStars(id: string, s: number) {
   catch { /* nem baj */ }
 }
 const total = computed(() => Object.values(stars.value).reduce((a, b) => a + b, 0))
+
+// pontszámok és ranglista (a legjobb eredmény pályánként)
+const SCORE_KEY = 'patrik:scores'
+const scores = ref<Record<string, number>>({})
+onMounted(() => {
+  try {
+    scores.value = JSON.parse(localStorage.getItem(SCORE_KEY) ?? '{}')
+  }
+  catch { /* üres */ }
+})
+function saveScore(id: string, sc: number) {
+  scores.value = { ...scores.value, [id]: Math.max(scores.value[id] ?? 0, sc) }
+  try {
+    localStorage.setItem(SCORE_KEY, JSON.stringify(scores.value))
+  }
+  catch { /* nem baj */ }
+}
+const bestTotal = computed(() => PATRIK_LEVELS.reduce((a, l) => a + (scores.value[l.id] ?? 0), 0))
+const RIVALS = [
+  { name: `${PATRIK_GIFT.from} 🎮`, score: 3150, note: 'a nagybácsi rekordja' },
+  { name: 'Fater 🏓', score: 2500, note: '„pingpongban azért én vagyok a jobb”' },
+  { name: 'Tesitanár ⚽', score: 1900, note: '' },
+  { name: 'Osztálytárs', score: 1450, note: '' },
+  { name: `${PATRIK_GIFT.brother} 👶`, score: 120, note: 'főleg kakilt' },
+]
+const leaderboard = computed(() => [
+  ...RIVALS.map(r => ({ ...r, me: false })),
+  { name: `${PATRIK_GIFT.name} ⭐`, score: bestTotal.value, note: 'a te legjobbjaid összege', me: true },
+].sort((a, b) => b.score - a.score))
+const myRank = computed(() => leaderboard.value.findIndex(r => r.me) + 1)
 const allDone = computed(() => PATRIK_LEVELS.every(l => (stars.value[l.id] ?? 0) > 0))
 const unlocked = (i: number) => i === 0 || (stars.value[PATRIK_LEVELS[i - 1]!.id] ?? 0) > 0
 
@@ -34,7 +64,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 let level: Level | null = null
 let raf = 0
 let last = 0
-const result = ref({ won: false, stars: 0, summary: '' })
+const result = ref({ won: false, stars: 0, summary: '', score: 0, best: false })
 
 const input: GameInput = { left: false, right: false, up: false, down: false, action: false, pressed: new Set(), pointer: null }
 
@@ -65,8 +95,12 @@ function loop(now: number) {
     const l = level
     level = null
     setTimeout(() => {
-      result.value = { won: l.state === 'won', stars: l.stars, summary: l.summary }
-      if (l.state === 'won') saveStars(info.value.id, l.stars)
+      const best = l.state === 'won' && l.score > (scores.value[info.value.id] ?? 0)
+      result.value = { won: l.state === 'won', stars: l.stars, summary: l.summary, score: l.score, best }
+      if (l.state === 'won') {
+        saveStars(info.value.id, l.stars)
+        saveScore(info.value.id, l.score)
+      }
       screen.value = 'result'
     }, 700)
     return
@@ -170,6 +204,26 @@ async function fullscreen() {
           <span class="pixel text-xs text-yellow-300">{{ '★'.repeat(stars[l.id] ?? 0) }}<span class="text-slate-600">{{ '★'.repeat(3 - (stars[l.id] ?? 0)) }}</span></span>
         </button>
       </div>
+      <div v-if="allDone" class="w-full rounded-2xl border border-yellow-400/40 bg-slate-900/80 p-4">
+        <p class="pixel mb-3 text-xs text-yellow-300">
+          🏆 RANGLISTA
+        </p>
+        <ol class="flex flex-col gap-1.5">
+          <li
+            v-for="(r, i) in leaderboard"
+            :key="r.name"
+            class="flex items-center gap-3 rounded-lg px-3 py-2"
+            :class="r.me ? 'bg-cyan-500/20 ring-1 ring-cyan-400' : 'bg-slate-800/60'"
+          >
+            <span class="pixel w-6 text-xs" :class="i === 0 ? 'text-yellow-300' : 'text-slate-400'">{{ i + 1 }}.</span>
+            <span class="flex-1 font-bold">{{ r.name }} <span v-if="r.note" class="text-xs font-normal text-slate-400">{{ r.note }}</span></span>
+            <span class="pixel text-xs text-cyan-300">{{ r.score }}</span>
+          </li>
+        </ol>
+        <p class="mt-2 text-sm text-slate-400">
+          {{ myRank === 1 ? 'Te vagy az első! 👑' : `Most ${myRank}. vagy – játszd újra a pályákat a rekordokért!` }}
+        </p>
+      </div>
       <button
         v-if="allDone"
         class="pixel self-center rounded-xl bg-yellow-400 px-5 py-3 text-xs text-slate-900 shadow-lg hover:bg-yellow-300"
@@ -248,6 +302,9 @@ async function fullscreen() {
       <p class="text-slate-300">
         {{ result.summary }}
       </p>
+      <p v-if="result.won" class="pixel text-xs text-cyan-300">
+        {{ result.score }} PONT<span v-if="result.best" class="text-green-400"> · ÚJ REKORD!</span>
+      </p>
       <div class="flex flex-wrap justify-center gap-3">
         <button class="rounded-xl bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600" @click="play">
           ↺ Újra
@@ -273,7 +330,7 @@ async function fullscreen() {
         {{ PATRIK_GIFT.name }}
       </p>
       <p class="max-w-md text-slate-300">
-        Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és apát is kihívtad pingpongban. Nem semmi nap volt!
+        Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és a fatert is kihívtad pingpongban. Nem semmi nap volt!
       </p>
       <p class="pixel text-sm text-yellow-300">
         ★ {{ total }} / {{ PATRIK_LEVELS.length * 3 }}
@@ -284,6 +341,27 @@ async function fullscreen() {
       <p class="text-sm italic text-cyan-300">
         Boldog karácsonyt! – {{ PATRIK_GIFT.from }}
       </p>
+      <div class="w-full text-left rounded-2xl border border-yellow-400/40 bg-slate-900/80 p-4">
+        <p class="pixel mb-3 text-xs text-yellow-300">
+          🏆 RANGLISTA
+        </p>
+        <ol class="flex flex-col gap-1.5">
+          <li
+            v-for="(r, i) in leaderboard"
+            :key="r.name"
+            class="flex items-center gap-3 rounded-lg px-3 py-2"
+            :class="r.me ? 'bg-cyan-500/20 ring-1 ring-cyan-400' : 'bg-slate-800/60'"
+          >
+            <span class="pixel w-6 text-xs" :class="i === 0 ? 'text-yellow-300' : 'text-slate-400'">{{ i + 1 }}.</span>
+            <span class="flex-1 font-bold">{{ r.name }} <span v-if="r.note" class="text-xs font-normal text-slate-400">{{ r.note }}</span></span>
+            <span class="pixel text-xs text-cyan-300">{{ r.score }}</span>
+          </li>
+        </ol>
+        <p class="mt-2 text-sm text-slate-400">
+          {{ myRank === 1 ? 'Te vagy az első! 👑' : `Most ${myRank}. vagy – játszd újra a pályákat a rekordokért!` }}
+        </p>
+      </div>
+
       <button class="rounded-xl bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600" @click="screen = 'menu'">
         Menü
       </button>

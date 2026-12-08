@@ -2,16 +2,22 @@
 import { drawPatrikSide } from './sprites'
 import { type GameInput, H, hud, type Level, type LevelState, Popup, W, emoji, rectsOverlap, rng, roundRect } from './types'
 
-interface Obstacle { x: number, w: number, h: number, kind: 'kutya' | 'roller' | 'kuka' | 'tocsa' | 'galamb' | 'korlat' }
+// alacsony (bármilyen ugrás), magas (korlát: nagy ugrás), galamb (ne ugorj), állvány (alul láda, fölötte deszka: csak kis ugrás!)
+interface Obstacle { x: number, w: number, h: number, kind: 'kutya' | 'roller' | 'kuka' | 'tocsa' | 'galamb' | 'korlat' | 'allvany' }
+
+const SPEED = 360
+const PLANK_BOTTOM = 185 // az állvány deszkájának alja a talaj fölött
+const PLANK_TOP = 215
 
 const GROUND = 372
 const PLAYER_X = 170
 const GOAL = 7200 // ennyi pixel a megállóig
-const TIME = 25
+const TIME = 22.2 // ~2 nekimenés már késést jelent
 
 export class TramLevel implements Level {
   state: LevelState = 'playing'
   stars = 0
+  score = 0
   summary = ''
   private dist = 0
   private y = 0 // magasság a talaj fölött (felfelé pozitív)
@@ -20,6 +26,9 @@ export class TramLevel implements Level {
   private stumble = 0
   private invuln = 0
   private hits = 0
+  private recover = 0
+  private holdT = 0
+  private holding = false
   private t = 0
   private obstacles: Obstacle[] = []
   private buildings: { x: number, w: number, h: number, c: string }[] = []
@@ -29,10 +38,10 @@ export class TramLevel implements Level {
   constructor() {
     const r = rng(Date.now() & 0xffff)
     let x = 900
-    const kinds: Obstacle['kind'][] = ['kutya', 'roller', 'kuka', 'tocsa', 'galamb', 'korlat']
+    const kinds: Obstacle['kind'][] = ['kutya', 'roller', 'kuka', 'tocsa', 'galamb', 'korlat', 'korlat', 'allvany', 'allvany']
     while (x < GOAL - 500) {
       const kind = kinds[Math.floor(r() * kinds.length)]!
-      const size = { kutya: [44, 38], roller: [46, 40], kuka: [36, 46], tocsa: [70, 10], galamb: [30, 26], korlat: [26, 52] }[kind]
+      const size = { kutya: [44, 38], roller: [46, 40], kuka: [36, 46], tocsa: [70, 10], galamb: [30, 26], korlat: [30, 92], allvany: [44, 34] }[kind]
       this.obstacles.push({ x, w: size[0]!, h: size[1]!, kind })
       x += 380 + r() * 420
     }
@@ -61,23 +70,34 @@ export class TramLevel implements Level {
       this.summary = 'Elment az orrod előtt… 🚋💨'
       return
     }
-    // futás: jobbra = sprint, balra = lassítás
-    let speed = 330
-    if (inp.right) speed = 440
-    if (inp.left) speed = 230
+    // futás állandó tempóval; nekimenés után lelassul, majd fokozatosan visszagyorsul
+    let speed = SPEED
     if (this.stumble > 0) {
       this.stumble -= dt
-      speed = 60
+      speed = 80
+    }
+    else if (this.recover > 0) {
+      this.recover = Math.max(0, this.recover - dt)
+      speed = SPEED - (SPEED - 80) * (this.recover / 0.8)
     }
     this.invuln = Math.max(0, this.invuln - dt)
     this.dist += speed * dt
 
-    // ugrás
+    // ugrás: röviden nyomva kicsi, hosszan tartva nagy
+    const held = inp.up || inp.action || !!inp.pointer
     const grounded = this.y <= 0
     if (grounded && (inp.pressed.has('up') || inp.pressed.has('action'))) {
-      this.vy = 860
+      this.vy = 520
+      this.holdT = 0
+      this.holding = true
     }
-    this.vy -= 2500 * dt
+    if (!held) this.holding = false
+    let gravity = 2500
+    if (this.holding && this.vy > 0) {
+      this.holdT += dt
+      if (this.holdT > 0.06 && this.holdT < 0.27) gravity = 0 // amíg tartod, tovább emelkedik
+    }
+    this.vy -= gravity * dt
     this.y += this.vy * dt
     if (this.y <= 0) {
       this.y = 0
@@ -91,10 +111,18 @@ export class TramLevel implements Level {
         const sx = o.x - this.dist + PLAYER_X
         if (sx > PLAYER_X + 60 || sx + o.w < PLAYER_X - 60) continue
         const oy = o.kind === 'galamb' ? GROUND - 120 - o.h : GROUND - o.h
-        if (rectsOverlap(pBox, { x: sx + 6, y: oy + 4, w: o.w - 12, h: o.h - 4 })) {
+        const hitLow = rectsOverlap(pBox, { x: sx + 6, y: oy + 4, w: o.w - 12, h: o.h - 4 })
+        const hitPlank = o.kind === 'allvany' && rectsOverlap(pBox, { x: sx - 30, y: GROUND - PLANK_TOP, w: o.w + 60, h: PLANK_TOP - PLANK_BOTTOM })
+        if (hitLow || hitPlank) {
           this.hits++
-          this.stumble = 1.0
-          this.invuln = 1.6
+          this.stumble = 1.4
+          this.recover = 0.8
+          this.invuln = 2.2
+          if (hitPlank) {
+            this.vy = Math.min(this.vy, 0)
+            this.popup.show('BUMM! KICSIT UGORJ!', '#f87171', 1)
+            break
+          }
           this.popup.show(o.kind === 'tocsa' ? 'CSOBB!' : o.kind === 'kutya' ? 'VAU!' : 'HOPPÁ!', '#f87171', 0.8)
           break
         }
@@ -104,7 +132,8 @@ export class TramLevel implements Level {
     if (this.dist >= GOAL) {
       this.dist = GOAL
       this.finished = 1.2
-      this.stars = this.time >= 7 ? 3 : this.time >= 3.5 ? 2 : 1
+      this.stars = this.time >= 1.8 ? 3 : this.time >= 0.5 ? 2 : 1
+      this.score = Math.max(100, 500 + Math.round(this.time * 200) - this.hits * 100)
       this.summary = `Elérted! ${this.time.toFixed(1)} mp-cel indulás előtt, ${this.hits} botlással.`
       this.popup.show('ELÉRTED!', '#4ade80', 1.5)
     }
@@ -166,7 +195,7 @@ export class TramLevel implements Level {
     }
 
     // HUD + haladás
-    hud(ctx, [`🚋 indul: ${this.time.toFixed(1)} mp`, `botlás: ${this.hits}`], '07:42')
+    hud(ctx, [`🚋 indul: ${this.time.toFixed(1)} mp`, `nekimentél: ${this.hits}`], '07:42')
     const pw = 260
     ctx.fillStyle = 'rgba(11,16,38,.75)'
     roundRect(ctx, W / 2 - pw / 2, 46, pw, 12, 6)
@@ -216,14 +245,35 @@ export class TramLevel implements Level {
         ctx.fill()
         break
       case 'korlat':
-        ctx.fillStyle = '#ef4444'
-        ctx.fillRect(x, GROUND - o.h, o.w, 10)
-        ctx.fillStyle = '#ffffff'
-        ctx.fillRect(x + 8, GROUND - o.h, 6, 10)
-        ctx.fillStyle = '#374151'
-        ctx.fillRect(x + 3, GROUND - o.h + 10, 5, o.h - 10)
-        ctx.fillRect(x + o.w - 8, GROUND - o.h + 10, 5, o.h - 10)
+        // magas, piros-fehér építkezési korlát – nagy ugrás kell
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 ? '#ffffff' : '#ef4444'
+          ctx.fillRect(x, GROUND - o.h + i * (o.h / 6), o.w, o.h / 6)
+        }
+        ctx.strokeStyle = '#7f1d1d'
+        ctx.lineWidth = 2
+        ctx.strokeRect(x, GROUND - o.h, o.w, o.h)
         break
+      case 'allvany': {
+        // alul láda, fölötte állványdeszka két oszlopon
+        ctx.fillStyle = '#a16207'
+        ctx.fillRect(x, GROUND - o.h, o.w, o.h)
+        ctx.strokeStyle = '#713f12'
+        ctx.lineWidth = 2
+        ctx.strokeRect(x, GROUND - o.h, o.w, o.h)
+        ctx.beginPath()
+        ctx.moveTo(x, GROUND - o.h)
+        ctx.lineTo(x + o.w, GROUND)
+        ctx.stroke()
+        ctx.fillStyle = '#9ca3af'
+        ctx.fillRect(x - 34, GROUND - PLANK_TOP - 30, 6, PLANK_TOP + 30)
+        ctx.fillRect(x + o.w + 28, GROUND - PLANK_TOP - 30, 6, PLANK_TOP + 30)
+        ctx.fillStyle = '#ca8a04'
+        ctx.fillRect(x - 30, GROUND - PLANK_TOP, o.w + 60, PLANK_TOP - PLANK_BOTTOM)
+        ctx.fillStyle = '#111827'
+        for (let i = 0; i < 5; i++) ctx.fillRect(x - 26 + i * ((o.w + 52) / 5), GROUND - PLANK_TOP + 4, 10, PLANK_TOP - PLANK_BOTTOM - 8)
+        break
+      }
       case 'galamb':
         emoji(ctx, '🐦', cx, GROUND - 120 - o.h / 2, 30)
         break

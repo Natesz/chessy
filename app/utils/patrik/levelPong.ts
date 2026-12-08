@@ -10,6 +10,7 @@ const WIN = 7
 export class PongLevel implements Level {
   state: LevelState = 'playing'
   stars = 0
+  score = 0
   summary = ''
   private py = H / 2
   private ay = H / 2
@@ -38,7 +39,7 @@ export class PongLevel implements Level {
     if (inp.down) this.py += 440 * dt
     this.py = clamp(this.py, T.y + PAD_H / 2, T.y + T.h - PAD_H / 2)
 
-    // Apa ütője: követi a labdát, kis késéssel és hibával
+    // A fater ütője: követi a labdát, kis késéssel és hibával
     const target = this.vx > 0 ? this.by + this.aiErr : T.y + T.h / 2
     const aiSpeed = 265 + Math.min(this.me + this.dad, 10) * 12
     this.ay += clamp(target - this.ay, -aiSpeed * dt, aiSpeed * dt)
@@ -91,11 +92,11 @@ export class PongLevel implements Level {
   private point(who: 'me' | 'dad') {
     if (who === 'me') {
       this.me++
-      this.popup.show(['PONT!', 'NYERŐ!', 'SZÉP!', 'ÁSZ!'][this.me % 4]!, '#4ade80')
+      this.popup.show(['PONT!', 'BÉNA VAGY, FATER!', 'NYERŐ!', 'SZÉP!', 'ÁSZ!'][this.me % 5]!, '#4ade80')
     }
     else {
       this.dad++
-      this.popup.show('APA PONTJA', '#fbbf24')
+      this.popup.show('FATER PONTJA', '#fbbf24')
     }
     this.serveToDad = who === 'me'
     this.serveIn = 1.1
@@ -106,11 +107,12 @@ export class PongLevel implements Level {
       if (diff > 0) {
         this.state = 'won'
         this.stars = diff >= 4 ? 3 : diff >= 2 ? 2 : 1
-        this.summary = `${this.me}:${this.dad} – megverted apát! Holnap visszavágót kér. 😄`
+        this.score = this.me * 60 + diff * 60
+        this.summary = `${this.me}:${this.dad} – megverted a fatert! Holnap visszavágót kér. 😄`
       }
       else {
         this.state = 'lost'
-        this.summary = `${this.me}:${this.dad} – most apa nyert. Visszavágó?`
+        this.summary = `${this.me}:${this.dad} – most a fater nyert. Visszavágó?`
       }
     }
   }
@@ -175,7 +177,7 @@ export class PongLevel implements Level {
     ctx.arc(this.bx, this.by, 8, 0, Math.PI * 2)
     ctx.fill()
 
-    hud(ctx, [`Patrik ${this.me}`, `Apa ${this.dad}`, `${WIN} pontig`], '19:00')
+    hud(ctx, [`Patrik ${this.me}`, `Fater ${this.dad}`, `${WIN} pontig`], '19:00')
     this.popup.draw(ctx, W / 2, 250)
   }
 
