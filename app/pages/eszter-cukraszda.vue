@@ -1,13 +1,8 @@
 <script setup lang="ts">
-// Eszter cukrászdája – karácsonyi ajándékjáték. A menüben nem szerepel, csak a linkkel érhető el.
-import { ESZTER_GIFT } from '~/utils/eszter/data'
-
-definePageMeta({ layout: 'bakery' })
-useHead({ title: `${ESZTER_GIFT.name} cukrászdája 🧁` })
+// A régi cukrászdás játék helyett már az „Eszter napja” van – a régi link oda irányít.
+await navigateTo('/eszter-napja', { replace: true })
 </script>
 
 <template>
-  <ClientOnly>
-    <GameEszterGame />
-  </ClientOnly>
+  <div />
 </template>

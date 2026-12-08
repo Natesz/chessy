@@ -294,9 +294,22 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 ## Iteráció 09 – Eszter cukrászdája (karácsonyi ajándékjáték)
 
 **Terv:** `docs/plans/iter-09-main-eszter-cukraszda.md`
-**Státusz:** ✅ Kész
+**Státusz:** ♻️ Lecserélve (Iteráció 10 – Eszter napja)
 
 ### Implementált feature-ök
 - `/eszter-cukraszda` – menü nélküli cukrászda-játék: sütés, díszítés, kiszolgálás, 5 nap, napi kimutatás
 - Bolt-fejlesztések a kasszából, VIP vendégek, odaégés, borravaló a gyorsaság szerint
 - Bot-alapú nehézség-hangolás; Playwright e2e teszt
+
+---
+
+## Iteráció 10 – Eszter napja + Patrik-finomítások
+
+**Terv:** `docs/plans/iter-10-main-eszter-napja.md`
+**Státusz:** ✅ Kész (a rendrakós pálya első változat)
+
+### Implementált feature-ök
+- `/eszter-napja`: bicikli a faluban, logikai fejtörő (cicák, házak; új feladvány kérhető), sütés a konyhában, rendrakás
+- Közös `DayGame.vue` keret Patriknak és Eszternek; ranglista mindkettőnél
+- Patrik: Kende menekül és a végén nagyon gyors, elkapás után Patrik is visszakerül; hosszabb ideig látható feliratok
+

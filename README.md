@@ -31,12 +31,11 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 
 ---
 
-## Eszter cukrászdája – karácsonyi ajándékjáték (Iteráció 09)
+## Eszter napja – karácsonyi ajándékjáték (Iteráció 10)
 
-- **Saját cukrászda** egy 14 éves lánynak, aki szeret főzni: sütés, mázazás, díszítés és a vendégek kiszolgálása időre
-- **5 nap**, egyre több és türelmetlenebb vendéggel (VIP-ek dupla borravalóval); minden nap végén kimutatás a bevételről, borravalóról és az alapanyagköltségről
-- A haszonból fejleszthető a bolt: új receptek, második és turbó sütő, dekoráció, borravalós üveg
-- A végén „Az év cukrásza” oklevél; a haladás a böngészőben megmarad
+- **Saját „egy napom” játék** egy 14 éves lánynak, ugyanabban a stílusban, mint Patriké
+- **4 pálya**: biciklivel a suliba a faluban (kis és nagy ugratás), logikai fejtörő a suliban (négy ház, négy cica – kérhető új feladvány is), sütés a konyhában időre (hozzávalók, sütő, díszítés, láb alatt a macska), rendrakás a szobában
+- Csillagok, „A nap sztárja” oklevél és ranglista; a korábbi cukrászdás játék helyett, a régi link is ide visz
 
 ---
 
@@ -45,6 +44,7 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 - **Saját arcade játék** egy 13 éves fiúnak, amelyben ő a főszereplő, és egy teljes napját játssza végig
 - **4 pálya**: elérni a villamost (futás, ugrálás), kapusként védeni a tesiórán, vigyázni az 1 éves öccsére, aki mindenhova odakakil, és este pingpongozni apával a parkban
 - Billentyűzettel és telefonon érintéssel is játszható; pályánként 1–3 csillag, a végén „A nap hőse” oklevél
+- **Javítás (iteráció 10)**: Kende menekül, a végén nagyon gyors, elkapás után Patrik is a kezdőhelyére kerül; a feliratok tovább láthatók
 - **Javítás (patch-01)**: nehezebb villamosos pálya (kis és nagy ugrás, magas korlát, állvány), Kendénél felmosóval kell takarítani és a kakiba lépve leragadsz, a pályák után ranglista
 - A haladás a böngészőben megmarad
 

@@ -1,16 +1,26 @@
 <script setup lang="ts">
-// Patrik napja – a játék kerete: menü, pályaleírás, canvas-ciklus, billentyűzet + érintés, eredmény, oklevél.
-import { PATRIK_GIFT, PATRIK_LEVELS } from '~/utils/patrik/levels'
-import { type GameInput, H, type Level, W } from '~/utils/patrik/types'
+// „Egy napom” ajándékjátékok közös kerete (Patrik, Eszter): menü, pályaleírás, canvas-ciklus,
+// billentyűzet + érintés, DOM-os pályák (logikai feladvány), eredmény, oklevél, ranglista.
+import type { DayGift, DomResult, GameInput, Level, LevelInfo, Rival } from '~/utils/patrik/types'
+import { H, W } from '~/utils/patrik/types'
+
+const props = defineProps<{
+  gift: DayGift
+  levels: LevelInfo[]
+  rivals: Rival[]
+  storeKey: string
+}>()
+const PATRIK_GIFT = props.gift
+const PATRIK_LEVELS = props.levels
 
 type Screen = 'menu' | 'intro' | 'play' | 'result' | 'final'
 const screen = ref<Screen>('menu')
 const current = ref(0)
 const info = computed(() => PATRIK_LEVELS[current.value]!)
-const hasJump = computed(() => ['villamos', 'kapus'].includes(info.value.id))
+const hasJump = computed(() => !!info.value.jump)
 
 // csillagok (böngészőben megmarad)
-const STORE = 'patrik:stars'
+const STORE = `${props.storeKey}:stars`
 const stars = ref<Record<string, number>>({})
 onMounted(() => {
   try {
@@ -28,7 +38,7 @@ function saveStars(id: string, s: number) {
 const total = computed(() => Object.values(stars.value).reduce((a, b) => a + b, 0))
 
 // pontszámok és ranglista (a legjobb eredmény pályánként)
-const SCORE_KEY = 'patrik:scores'
+const SCORE_KEY = `${props.storeKey}:scores`
 const scores = ref<Record<string, number>>({})
 onMounted(() => {
   try {
@@ -44,13 +54,7 @@ function saveScore(id: string, sc: number) {
   catch { /* nem baj */ }
 }
 const bestTotal = computed(() => PATRIK_LEVELS.reduce((a, l) => a + (scores.value[l.id] ?? 0), 0))
-const RIVALS = [
-  { name: `${PATRIK_GIFT.from} 🎮`, score: 3150, note: 'a nagybácsi rekordja' },
-  { name: 'Fater 🏓', score: 2500, note: '„pingpongban azért én vagyok a jobb”' },
-  { name: 'Tesitanár ⚽', score: 1900, note: '' },
-  { name: 'Osztálytárs', score: 1450, note: '' },
-  { name: `${PATRIK_GIFT.brother} 👶`, score: 120, note: 'főleg kakilt' },
-]
+const RIVALS = props.rivals
 const leaderboard = computed(() => [
   ...RIVALS.map(r => ({ ...r, me: false })),
   { name: `${PATRIK_GIFT.name} ⭐`, score: bestTotal.value, note: 'a te legjobbjaid összege', me: true },
@@ -75,7 +79,9 @@ function start(i: number) {
 
 function play() {
   screen.value = 'play'
-  level = info.value.create()
+  domKey.value++
+  if (info.value.dom) return
+  level = info.value.create!()
   nextTick(() => {
     last = performance.now()
     cancelAnimationFrame(raf)
@@ -108,6 +114,18 @@ function loop(now: number) {
   raf = requestAnimationFrame(loop)
 }
 
+// DOM-os pálya (pl. logikai feladvány) eredménye
+const domKey = ref(0)
+function finishDom(r: DomResult) {
+  const best = r.won && r.score > (scores.value[info.value.id] ?? 0)
+  result.value = { won: r.won, stars: r.stars, summary: r.summary, score: r.score, best }
+  if (r.won) {
+    saveStars(info.value.id, r.stars)
+    saveScore(info.value.id, r.score)
+  }
+  screen.value = 'result'
+}
+
 function next() {
   if (current.value < PATRIK_LEVELS.length - 1) start(current.value + 1)
   else screen.value = 'final'
@@ -120,7 +138,7 @@ const KEYMAP: Record<string, keyof Omit<GameInput, 'pressed' | 'pointer'>> = {
 }
 function onKey(e: KeyboardEvent, down: boolean) {
   const k = KEYMAP[e.code]
-  if (!k || screen.value !== 'play') return
+  if (!k || screen.value !== 'play' || info.value.dom) return
   e.preventDefault()
   if (down && !input[k]) input.pressed.add(k)
   input[k] = down
@@ -173,7 +191,7 @@ async function fullscreen() {
     <!-- Fejléc -->
     <header class="flex w-full items-center justify-between gap-3">
       <button class="pixel text-left text-sm text-cyan-300 sm:text-lg" @click="screen = 'menu'">
-        {{ PATRIK_GIFT.name.toUpperCase() }} NAPJA
+        {{ PATRIK_GIFT.title }}
       </button>
       <div class="pixel rounded-lg bg-slate-800/80 px-3 py-2 text-xs text-yellow-300">
         ★ {{ total }} / {{ PATRIK_LEVELS.length * 3 }}
@@ -258,7 +276,12 @@ async function fullscreen() {
     </section>
 
     <!-- Játék -->
-    <section v-show="screen === 'play'" class="flex w-full flex-col items-center gap-3">
+    <!-- DOM-os pálya -->
+    <section v-if="screen === 'play' && info.dom === 'logic'" class="w-full">
+      <GameLogicHouses :key="domKey" @done="finishDom" />
+    </section>
+
+    <section v-show="screen === 'play' && !info.dom" class="flex w-full flex-col items-center gap-3">
       <canvas
         ref="canvas"
         :width="W"
@@ -324,13 +347,13 @@ async function fullscreen() {
         🏆
       </p>
       <p class="pixel text-base text-yellow-300 sm:text-xl">
-        A NAP HŐSE
+        {{ PATRIK_GIFT.heroTitle }}
       </p>
       <p class="text-3xl font-extrabold text-white">
         {{ PATRIK_GIFT.name }}
       </p>
       <p class="max-w-md text-slate-300">
-        Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és a fatert is kihívtad pingpongban. Nem semmi nap volt!
+        {{ PATRIK_GIFT.finalText }}
       </p>
       <p class="pixel text-sm text-yellow-300">
         ★ {{ total }} / {{ PATRIK_LEVELS.length * 3 }}

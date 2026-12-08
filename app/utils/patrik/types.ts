@@ -35,8 +35,28 @@ export interface LevelInfo {
   intro: string
   controls: string
   lostText: string
-  create: () => Level
+  /** Van-e UGRÁS gomb érintőn. */
+  jump?: boolean
+  /** Canvas-pálya létrehozása (DOM-os pályánál nincs). */
+  create?: () => Level
+  /** DOM-os pálya (Vue-komponens) – pl. logikai feladvány. */
+  dom?: 'logic'
 }
+
+export interface DomResult { won: boolean, stars: number, score: number, summary: string }
+
+export interface DayGift {
+  name: string
+  from: string
+  message: string
+  /** Fejléc, pl. „PATRIK NAPJA” */
+  title: string
+  /** Oklevél címe, pl. „A NAP HŐSE” */
+  heroTitle: string
+  finalText: string
+}
+
+export interface Rival { name: string, score: number, note: string }
 
 /** Determinisztikus véletlen (mulberry32), hogy a pályák minden futáskor hasonlóak legyenek, de ne unalmasak. */
 export function rng(seed: number) {
@@ -86,7 +106,8 @@ export class Popup {
   show(text: string, color = '#fff', dur = 0.9) {
     this.text = text
     this.color = color
-    this.t = dur
+    // hosszabb feliratok tovább maradnak kint, hogy el lehessen olvasni
+    this.t = Math.max(dur, 0.45 + text.length * 0.07)
   }
 
   update(dt: number) { this.t = Math.max(0, this.t - dt) }

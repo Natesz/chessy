@@ -31,6 +31,8 @@ export class KendeLevel implements Level {
   private mop = 0 // hány kakit tud még feltakarítani a kezében lévő felmosó
   private stuck = 0
   private stuckImmune = 0
+  private startX = 400
+  private startY = 120
   private pdir = 0
   private pmove = false
   private kx = PEN.x
@@ -60,6 +62,8 @@ export class KendeLevel implements Level {
       if (!inside && Math.hypot(x - PEN.x, y - PEN.y) > 330) {
         this.px = x
         this.py = y
+        this.startX = x
+        this.startY = y
         break
       }
     }
@@ -119,10 +123,17 @@ export class KendeLevel implements Level {
     }
     else {
       this.turn -= dt
+      const pd = Math.hypot(this.px - this.kx, this.py - this.ky)
+      const sees = pd < 200
       if (this.turn <= 0) {
-        this.turn = 0.8 + this.r() * 1.4
-        // 40% eséllyel a lépcső felé indul – a kisöcsik már csak ilyenek
-        if (this.r() < 0.4) {
+        // ha látja Patrikot, sűrűbben dönt
+        this.turn = sees ? 0.3 + this.r() * 0.4 : 0.8 + this.r() * 1.4
+        if (sees && this.r() < 0.6) {
+          // menekül: Patriktól elfelé, kis kanyarral
+          this.kdir = Math.atan2(this.ky - this.py, this.kx - this.px) + (this.r() - 0.5) * 1.4
+        }
+        // egyébként 40% eséllyel a lépcső felé indul – a kisöcsik már csak ilyenek
+        else if (this.r() < 0.4) {
           const d = DANGERS[0]!
           this.kdir = Math.atan2(d.y + d.h / 2 - this.ky, d.x + d.w / 2 - this.kx) + (this.r() - 0.5) * 0.6
         }
@@ -132,7 +143,9 @@ export class KendeLevel implements Level {
       }
       const bumped = this.moveWithCollision('k', Math.cos(this.kdir) * this.kspeed * dt, Math.sin(this.kdir) * this.kspeed * dt)
       if (bumped) this.kdir += Math.PI / 2 + this.r()
-      this.kspeed = 58 + (TIME - this.time) * 1.6 // egyre gyorsabb, a végén ~155
+      // egyre gyorsabb; az utolsó 12 mp-ben nagyon (a végén ~265 – gyorsabb Patriknál, 240)
+      const elapsed = TIME - this.time
+      this.kspeed = 58 + elapsed * 1.7 + (this.time < 12 ? (12 - this.time) * 9 : 0)
 
       // veszély?
       for (const d of DANGERS) {
@@ -154,6 +167,10 @@ export class KendeLevel implements Level {
       this.catches++
       this.popup.show('ELKAPTAD!', '#4ade80', 0.8)
       this.toPen()
+      // Patrik is visszamegy a kezdőhelyére – nincs „campelés” a járóka előtt
+      this.px = this.startX
+      this.py = this.startY
+      this.stuck = 0
     }
     // takarítás felmosóval – nélküle a kakiba lépés leragaszt
     this.poops = this.poops.filter((p) => {

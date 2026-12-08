@@ -3,11 +3,13 @@ import { KeeperLevel } from './levelKeeper'
 import { KendeLevel } from './levelKende'
 import { PongLevel } from './levelPong'
 import { TramLevel } from './levelTram'
-import type { LevelInfo } from './types'
+import type { DayGift, LevelInfo, Rival } from './types'
 
-export const PATRIK_GIFT = {
+export const PATRIK_GIFT: DayGift = {
   name: 'Patrik',
-  brother: 'Kende',
+  title: 'PATRIK NAPJA',
+  heroTitle: 'A NAP HŐSE',
+  finalText: 'Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és a fatert is kihívtad pingpongban. Nem semmi nap volt!',
   from: 'Attila',
   message: 'Boldog karácsonyt, Patrik! Ez a játék rólad szól: egy teljes nap villamossal, kapuval, Kendével és egy esti pingpongcsatával a fater ellen. Szerezd meg mind a 12 csillagot!',
 }
@@ -20,6 +22,7 @@ export const PATRIK_LEVELS: LevelInfo[] = [
     intro: 'Kicsit elaludtál, a villamos mindjárt indul! Ha kétszer nekimész valaminek, lekésed. Röviden nyomva KICSIT ugrasz, hosszan tartva NAGYOT. A magas korláthoz nagy ugrás kell, az állvány alatt (fölötte deszka!) csak kicsi, a galamb alatt pedig ne ugorj.',
     controls: 'Ugrás: ↑ / Space / UGRÁS gomb / koppintás – röviden kicsi, tartva nagy',
     lostText: 'Lekésted a villamost!',
+    jump: true,
     create: () => new TramLevel(),
   },
   {
@@ -29,6 +32,7 @@ export const PATRIK_LEVELS: LevelInfo[] = [
     intro: '12 lövés jön, legalább 7-et meg kell fognod. A magas lövésekre ugorj, a laposakra maradj lent. A végén csavart lövések is jönnek!',
     controls: 'Mozgás: ← → · Ugrás: ↑ / Space / koppintás',
     lostText: 'Túl sok gól ment be.',
+    jump: true,
     create: () => new KeeperLevel(),
   },
   {
@@ -49,4 +53,12 @@ export const PATRIK_LEVELS: LevelInfo[] = [
     lostText: 'A fater nyerte ezt a meccset.',
     create: () => new PongLevel(),
   },
+]
+
+export const PATRIK_RIVALS: Rival[] = [
+  { name: 'Attila 🎮', score: 3150, note: 'a nagybácsi rekordja' },
+  { name: 'Fater 🏓', score: 2500, note: '„pingpongban azért én vagyok a jobb”' },
+  { name: 'Tesitanár ⚽', score: 1900, note: '' },
+  { name: 'Osztálytárs', score: 1450, note: '' },
+  { name: 'Kende 👶', score: 120, note: 'főleg kakilt' },
 ]

@@ -1,4 +1,5 @@
 // 1. pálya – 07:42, el kell érni a villamost. Futós-ugrálós: akadályok a járdán, időre.
+import { drawEszterBike } from '../eszterday/sprites'
 import { drawPatrikSide } from './sprites'
 import { type GameInput, H, hud, type Level, type LevelState, Popup, W, emoji, rectsOverlap, rng, roundRect } from './types'
 
@@ -35,7 +36,8 @@ export class TramLevel implements Level {
   private popup = new Popup()
   private finished = 0
 
-  constructor() {
+  /** 'tram': Patrik a villamoshoz fut (város); 'bike': Eszter biciklivel megy a suliba (falu). */
+  constructor(private theme: 'tram' | 'bike' = 'tram') {
     const r = rng(Date.now() & 0xffff)
     let x = 900
     const kinds: Obstacle['kind'][] = ['kutya', 'roller', 'kuka', 'tocsa', 'galamb', 'korlat', 'korlat', 'allvany', 'allvany']
@@ -67,7 +69,7 @@ export class TramLevel implements Level {
     if (this.time <= 0) {
       this.time = 0
       this.state = 'lost'
-      this.summary = 'Elment az orrod előtt… 🚋💨'
+      this.summary = this.theme === 'bike' ? 'Becsöngettek… késtél. 🔔' : 'Elment az orrod előtt… 🚋💨'
       return
     }
     // futás állandó tempóval; nekimenés után lelassul, majd fokozatosan visszagyorsul
@@ -123,7 +125,7 @@ export class TramLevel implements Level {
             this.popup.show('BUMM! KICSIT UGORJ!', '#f87171', 1)
             break
           }
-          this.popup.show(o.kind === 'tocsa' ? 'CSOBB!' : o.kind === 'kutya' ? 'VAU!' : 'HOPPÁ!', '#f87171', 0.8)
+          this.popup.show(o.kind === 'tocsa' ? (this.theme === 'bike' ? 'SÁROS LETT!' : 'CSOBB!') : o.kind === 'kutya' ? (this.theme === 'bike' ? 'KOT-KOT!' : 'VAU!') : 'HOPPÁ!', '#f87171', 0.8)
           break
         }
       }
@@ -134,12 +136,45 @@ export class TramLevel implements Level {
       this.finished = 1.2
       this.stars = this.time >= 1.8 ? 3 : this.time >= 0.5 ? 2 : 1
       this.score = Math.max(100, 500 + Math.round(this.time * 200) - this.hits * 100)
-      this.summary = `Elérted! ${this.time.toFixed(1)} mp-cel indulás előtt, ${this.hits} botlással.`
-      this.popup.show('ELÉRTED!', '#4ade80', 1.5)
+      this.summary = this.theme === 'bike'
+        ? `Beértél! ${this.time.toFixed(1)} mp-cel becsengetés előtt, ${this.hits} ütközéssel.`
+        : `Elérted! ${this.time.toFixed(1)} mp-cel indulás előtt, ${this.hits} botlással.`
+      this.popup.show(this.theme === 'bike' ? 'BEÉRTÉL!' : 'ELÉRTED!', '#4ade80', 1.5)
     }
   }
 
   draw(ctx: CanvasRenderingContext2D) {
+    if (this.theme === 'bike') this.drawVillage(ctx)
+    else this.drawCity(ctx)
+
+    // akadályok
+    for (const o of this.obstacles) {
+      const sx = o.x - this.dist + PLAYER_X
+      if (sx > W + 50 || sx + o.w < -50) continue
+      if (this.theme === 'bike') this.drawVillageObstacle(ctx, o, sx)
+      else this.drawObstacle(ctx, o, sx)
+    }
+
+    // játékos
+    if (!(this.invuln > 0 && Math.floor(this.t * 12) % 2 === 0)) {
+      if (this.theme === 'bike') drawEszterBike(ctx, PLAYER_X, GROUND - this.y, this.t, this.y > 0)
+      else drawPatrikSide(ctx, PLAYER_X, GROUND - this.y, this.t, this.y > 0)
+    }
+
+    // HUD + haladás
+    if (this.theme === 'bike') hud(ctx, [`🔔 becsengő: ${this.time.toFixed(1)} mp`, `ütközés: ${this.hits}`], '07:20')
+    else hud(ctx, [`🚋 indul: ${this.time.toFixed(1)} mp`, `nekimentél: ${this.hits}`], '07:42')
+    const pw = 260
+    ctx.fillStyle = 'rgba(11,16,38,.75)'
+    roundRect(ctx, W / 2 - pw / 2, 46, pw, 12, 6)
+    ctx.fill()
+    ctx.fillStyle = '#facc15'
+    roundRect(ctx, W / 2 - pw / 2 + 2, 48, (pw - 4) * (this.dist / GOAL), 8, 4)
+    ctx.fill()
+    this.popup.draw(ctx, W / 2, 170)
+  }
+
+  private drawCity(ctx: CanvasRenderingContext2D) {
     // ég (reggel)
     const sky = ctx.createLinearGradient(0, 0, 0, H)
     sky.addColorStop(0, '#fdba74')
@@ -182,28 +217,6 @@ export class TramLevel implements Level {
     const tramX = GOAL - this.dist + PLAYER_X + 40
     if (tramX < W + 40) this.drawTram(ctx, tramX)
 
-    // akadályok
-    for (const o of this.obstacles) {
-      const sx = o.x - this.dist + PLAYER_X
-      if (sx > W + 50 || sx + o.w < -50) continue
-      this.drawObstacle(ctx, o, sx)
-    }
-
-    // Patrik
-    if (!(this.invuln > 0 && Math.floor(this.t * 12) % 2 === 0)) {
-      drawPatrikSide(ctx, PLAYER_X, GROUND - this.y, this.t, this.y > 0)
-    }
-
-    // HUD + haladás
-    hud(ctx, [`🚋 indul: ${this.time.toFixed(1)} mp`, `nekimentél: ${this.hits}`], '07:42')
-    const pw = 260
-    ctx.fillStyle = 'rgba(11,16,38,.75)'
-    roundRect(ctx, W / 2 - pw / 2, 46, pw, 12, 6)
-    ctx.fill()
-    ctx.fillStyle = '#facc15'
-    roundRect(ctx, W / 2 - pw / 2 + 2, 48, (pw - 4) * (this.dist / GOAL), 8, 4)
-    ctx.fill()
-    this.popup.draw(ctx, W / 2, 170)
   }
 
   private drawTram(ctx: CanvasRenderingContext2D, x: number) {
@@ -279,6 +292,165 @@ export class TramLevel implements Level {
         break
       default:
         emoji(ctx, { kutya: '🐕', roller: '🛴', kuka: '🗑️' }[o.kind], cx, GROUND - o.h / 2, o.h + 4)
+    }
+  }
+
+  private drawVillage(ctx: CanvasRenderingContext2D) {
+    // reggeli ég, dombok, mezők
+    const sky = ctx.createLinearGradient(0, 0, 0, H)
+    sky.addColorStop(0, '#bae6fd')
+    sky.addColorStop(0.6, '#e0f2fe')
+    sky.addColorStop(1, '#fef9c3')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, W, H)
+    ctx.fillStyle = '#fef3c7'
+    ctx.beginPath()
+    ctx.arc(120, 80, 34, 0, Math.PI * 2)
+    ctx.fill()
+    const far = this.dist * 0.12
+    ctx.fillStyle = '#86efac'
+    ctx.beginPath()
+    ctx.moveTo(0, GROUND - 90)
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, GROUND - 120 - Math.sin((x + far) / 90) * 26)
+    ctx.lineTo(W, GROUND)
+    ctx.lineTo(0, GROUND)
+    ctx.fill()
+    // falusi házak, templom, fák (parallax)
+    const off = this.dist * 0.35
+    let i = 0
+    for (const b of this.buildings) {
+      i++
+      const x = b.x - off
+      if (x > W || x + b.w < 0) continue
+      const h = 50 + (b.h % 40)
+      const base = GROUND - 40
+      if (i % 7 === 0) { // templom
+        ctx.fillStyle = '#f5f5f4'
+        ctx.fillRect(x + 20, base - 130, 34, 130)
+        ctx.fillStyle = '#0f766e'
+        ctx.beginPath()
+        ctx.moveTo(x + 16, base - 130)
+        ctx.lineTo(x + 37, base - 180)
+        ctx.lineTo(x + 58, base - 130)
+        ctx.fill()
+        ctx.fillStyle = '#facc15'
+        ctx.fillRect(x + 35, base - 196, 4, 18)
+        continue
+      }
+      if (i % 3 === 0) { // fa
+        ctx.fillStyle = '#92400e'
+        ctx.fillRect(x + 30, base - 40, 10, 40)
+        ctx.fillStyle = '#22c55e'
+        ctx.beginPath()
+        ctx.arc(x + 35, base - 60, 30, 0, Math.PI * 2)
+        ctx.fill()
+        continue
+      }
+      const wall = ['#fef3c7', '#fde68a', '#fecaca', '#e0e7ff'][i % 4]!
+      const w = Math.min(b.w, 120)
+      ctx.fillStyle = wall
+      ctx.fillRect(x, base - h, w, h)
+      ctx.fillStyle = '#b45309'
+      ctx.beginPath()
+      ctx.moveTo(x - 8, base - h)
+      ctx.lineTo(x + w / 2, base - h - 40)
+      ctx.lineTo(x + w + 8, base - h)
+      ctx.fill()
+      ctx.fillStyle = '#60a5fa'
+      ctx.fillRect(x + 14, base - h + 14, 18, 16)
+      ctx.fillRect(x + w - 32, base - h + 14, 18, 16)
+      ctx.fillStyle = '#78350f'
+      ctx.fillRect(x + w / 2 - 8, base - 26, 16, 26)
+      // kerítés
+      ctx.fillStyle = '#a16207'
+      for (let fx = x - 10; fx < x + w + 10; fx += 10) ctx.fillRect(fx, base - 14, 4, 14)
+    }
+    // füves padka és földút
+    ctx.fillStyle = '#4ade80'
+    ctx.fillRect(0, GROUND - 40, W, 16)
+    ctx.fillStyle = '#d6b88a'
+    ctx.fillRect(0, GROUND - 24, W, 24)
+    ctx.fillStyle = '#c4a173'
+    for (let x = -((this.dist) % 90); x < W; x += 90) ctx.fillRect(x, GROUND - 12, 30, 3)
+    ctx.fillStyle = '#65a30d'
+    ctx.fillRect(0, GROUND, W, H - GROUND)
+    // iskola a cél előtt
+    const schoolX = GOAL - this.dist + PLAYER_X + 60
+    if (schoolX < W + 40) {
+      const y = GROUND - 190
+      ctx.fillStyle = '#fde68a'
+      ctx.fillRect(schoolX, y, 360, 166)
+      ctx.fillStyle = '#b91c1c'
+      ctx.beginPath()
+      ctx.moveTo(schoolX - 14, y)
+      ctx.lineTo(schoolX + 180, y - 60)
+      ctx.lineTo(schoolX + 374, y)
+      ctx.fill()
+      ctx.fillStyle = '#60a5fa'
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) ctx.fillRect(schoolX + 20 + c * 68, y + 20 + r * 56, 40, 34)
+      ctx.fillStyle = '#78350f'
+      ctx.fillRect(schoolX + 160, y + 116, 40, 50)
+      ctx.fillStyle = '#111827'
+      ctx.font = '12px "Press Start 2P", monospace'
+      ctx.fillText('ISKOLA', schoolX + 144, y - 14)
+      emoji(ctx, '🔔', schoolX + 180, y - 34, 22)
+      // biciklitároló
+      ctx.strokeStyle = '#9ca3af'
+      ctx.lineWidth = 3
+      for (let k = 0; k < 4; k++) {
+        ctx.beginPath()
+        ctx.arc(schoolX - 60 + k * 14, GROUND - 14, 10, Math.PI, 0)
+        ctx.stroke()
+      }
+    }
+  }
+
+  private drawVillageObstacle(ctx: CanvasRenderingContext2D, o: Obstacle, x: number) {
+    const cx = x + o.w / 2
+    switch (o.kind) {
+      case 'tocsa':
+        ctx.fillStyle = '#7c5a3a'
+        ctx.beginPath()
+        ctx.ellipse(cx, GROUND - 6, o.w / 2, 8, 0, 0, Math.PI * 2)
+        ctx.fill()
+        break
+      case 'korlat':
+        // magas szénabála-torony – nagy ugrás kell
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i % 2 ? '#eab308' : '#facc15'
+          ctx.fillRect(x - 4, GROUND - o.h + i * (o.h / 3), o.w + 8, o.h / 3 - 2)
+          ctx.strokeStyle = '#a16207'
+          ctx.lineWidth = 2
+          ctx.strokeRect(x - 4, GROUND - o.h + i * (o.h / 3), o.w + 8, o.h / 3 - 2)
+        }
+        break
+      case 'allvany': {
+        // alul kis láda almával, fölötte lelógó faág – csak kis ugrás!
+        ctx.fillStyle = '#a16207'
+        ctx.fillRect(x, GROUND - o.h, o.w, o.h)
+        emoji(ctx, '🍎', cx, GROUND - o.h - 4, 16)
+        ctx.fillStyle = '#78350f'
+        ctx.fillRect(x + o.w + 30, GROUND - PLANK_TOP - 110, 22, PLANK_TOP + 110)
+        ctx.fillStyle = '#7c4a1e'
+        ctx.beginPath()
+        ctx.roundRect(x - 40, GROUND - PLANK_TOP, o.w + 92, PLANK_TOP - PLANK_BOTTOM, 10)
+        ctx.fill()
+        ctx.fillStyle = '#16a34a'
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.ellipse(x - 30 + i * 30, GROUND - PLANK_BOTTOM + 4, 12, 7, 0.4, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.beginPath()
+        ctx.arc(x + o.w + 41, GROUND - PLANK_TOP - 120, 46, 0, Math.PI * 2)
+        ctx.fill()
+        break
+      }
+      case 'galamb':
+        emoji(ctx, '🐦', cx, GROUND - 120 - o.h / 2, 30)
+        break
+      default:
+        emoji(ctx, { kutya: '🐔', roller: '🦆', kuka: '🪨' }[o.kind], cx, GROUND - o.h / 2, o.h + 4)
     }
   }
 }
