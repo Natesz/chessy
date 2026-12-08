@@ -210,6 +210,7 @@ async function fullscreen() {
           {{ PATRIK_GIFT.message }}
         </p>
         <div class="mt-2 flex flex-col items-end">
+          <span class="text-sm italic text-cyan-300">Szeretettel:</span>
           <ChessFairySignature :name="PATRIK_GIFT.signature" :color="sigColor" />
         </div>
       </div>
@@ -367,7 +368,7 @@ async function fullscreen() {
         Minden pályán 3 csillag jár a legjobbaknak – megszerzed mind a {{ PATRIK_LEVELS.length * 3 }}-t?
       </p>
       <p class="text-sm italic text-cyan-300">
-        Boldog karácsonyt!
+        Boldog karácsonyt! Szeretettel:
       </p>
       <ChessFairySignature :name="PATRIK_GIFT.signature" :color="sigColor" />
       <div class="w-full text-left rounded-2xl border border-yellow-400/40 bg-slate-900/80 p-4">

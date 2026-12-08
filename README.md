@@ -58,6 +58,7 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 - **20 varázsfeladvány** (matt egy és két lépésben, villa) segítséggel, csillagokkal és konfettivel; minden feladványt a gép ellenőrzött
 - A haladás és a díszítés a böngészőben megmarad
 - **Bővítés (patch-02)**: a táblák már formában is különböznek (átívelő szivárvány, hullámos tenger, nyalókás, mentacukros, csillagos, szívecskés), két új, teljesen más bábukészlet (Édességbolt: makaron, fagyi, torta…; Állatkert: csibe, elefánt, bagoly, póni, cica, oroszlán), a díszítés és az öltöztetés egy menüpontba került, a gombok a tábla mellett vannak
+- **Bővítés (patch-03)**: új Jégvarázs-figurák (jégkirálynő, hercegnő, jégpalota, hópehely, rénszarvas, hóember) és a Mézeskalács helyett Karácsony (mikulás, angyalka, mézeskalács-ház, cukorpálca, hintaló, mézeskalács-emberke); a „Díszítsd fel!” gomb került felülre
 
 ---
 

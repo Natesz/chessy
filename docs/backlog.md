@@ -313,3 +313,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - Közös `DayGame.vue` keret Patriknak és Eszternek; ranglista mindkettőnél
 - Patrik: Kende menekül és a végén nagyon gyors, elkapás után Patrik is visszakerül; hosszabb ideig látható feliratok
 - patch-01 (`docs/plans/iter-10-patch-01.md`): rózsaszínes Eszter-menü, kézírásos aláírás mindhárom oldalon, Kende-szünet Patriknak is
+- iter-07 patch-03 (`docs/plans/iter-07-patch-03.md`): Jégvarázs- és Karácsony-figurák saját formával, gombsorrend, „Szeretettel”

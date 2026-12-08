@@ -8,11 +8,11 @@ const THEMES = {
     w: { body: '#fffafd', shade: '#fbd5ea', accent: '#f472b6', stroke: '#9d2a72', ink: '#7a1f58' },
     b: { body: '#8b5cf6', shade: '#6d28d9', accent: '#f0abfc', stroke: '#2e0b5e', ink: '#ffffff' },
   },
-  jeg: { // Jégvarázs: hófehér–égszínkék és mélykék
+  jeg: { // Jégvarázs (jégkirálynő, hercegnő, rénszarvas, hóember, jégpalota, hópehely): hófehér–égszínkék és mélykék
     w: { body: '#f8fdff', shade: '#cdeefe', accent: '#38bdf8', stroke: '#0c4a6e', ink: '#0c4a6e' },
     b: { body: '#2563eb', shade: '#1e3a8a', accent: '#a5f3fc', stroke: '#0a1740', ink: '#ffffff' },
   },
-  mez: { // Mézeskalács: vaníliasárga és csokibarna
+  mez: { // Karácsony (mikulás, angyal, mézeskalács-ház, cukorpálca, sapkás hintaló, mézeskalács-emberke): vanília és csokibarna
     w: { body: '#fffaeb', shade: '#fde68a', accent: '#f59e0b', stroke: '#92400e', ink: '#7c2d12' },
     b: { body: '#9a3412', shade: '#6b210b', accent: '#fdba74', stroke: '#3b1206', ink: '#ffffff' },
   },
@@ -228,7 +228,160 @@ const ANIMALS = {
     <circle cx="50" cy="19" r="2.4" fill="#ef4444"/>`,
 }
 
-const SET_FOR = { edes: SWEETS, allat: ANIMALS }
+// ── Jégvarázs ───────────────────────────────────────────────
+const SKIN = '#fde2cf'
+const snow = c => `<ellipse cx="50" cy="88" rx="31" ry="5.5" fill="#f0f9ff" stroke="${c.stroke}" stroke-width="2"/>`
+const face = (y, cx = 50) => `<circle cx="${cx - 4.2}" cy="${y}" r="1.7" fill="#1e293b"/><circle cx="${cx + 4.2}" cy="${y}" r="1.7" fill="#1e293b"/>`
+  + `<path d="M${cx - 3} ${y + 5} Q${cx} ${y + 7.5} ${cx + 3} ${y + 5}" fill="none" stroke="#9f1239" stroke-width="1.4" stroke-linecap="round"/>`
+  + `<circle cx="${cx - 6.5}" cy="${y + 3.5}" r="1.8" fill="#fda4af" opacity=".7"/><circle cx="${cx + 6.5}" cy="${y + 3.5}" r="1.8" fill="#fda4af" opacity=".7"/>`
+const braid = (pts, fill, stroke) => pts.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.8}" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`).join('')
+const flake = (cx, cy, r, c, w = 3.2) => {
+  let d = ''
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 2
+    const ex = cx + r * Math.cos(a), ey = cy + r * Math.sin(a)
+    d += `M${cx} ${cy} L${ex.toFixed(1)} ${ey.toFixed(1)} `
+    const bx = cx + r * 0.6 * Math.cos(a), by = cy + r * 0.6 * Math.sin(a)
+    for (const s of [-1, 1]) {
+      const b = a + s * 0.75
+      d += `M${bx.toFixed(1)} ${by.toFixed(1)} L${(bx + r * 0.32 * Math.cos(b)).toFixed(1)} ${(by + r * 0.32 * Math.sin(b)).toFixed(1)} `
+    }
+  }
+  return `<path d="${d}" fill="none" stroke="${c.stroke}" stroke-width="${w + 2.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c.body}" stroke-width="${w}" stroke-linecap="round"/>`
+}
+const ICE = {
+  // hóember répaorral, gallyakkal
+  P: c => `${snow(c)}
+    <path d="M36 66 L24 55 M27 58 L22 59 M27 58 L26 52 M64 66 L76 55 M73 58 L78 59 M73 58 L74 52" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="50" cy="72" r="16" ${S(c)}/>
+    <circle cx="50" cy="45" r="12" ${S(c)}/>
+    <path d="M47 32 Q49 24 52 31 M50 32 Q53 26 55 30" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="45.5" cy="42" r="1.9" fill="#1e293b"/><circle cx="54.5" cy="42" r="1.9" fill="#1e293b"/>
+    <path d="M50 46 L63 48.5 L50 50Z" fill="#fb923c" stroke="#c2410c" stroke-width="1"/>
+    <path d="M45 52 Q50 55 55 52" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="50" cy="65" r="2" fill="${c.stroke}"/><circle cx="50" cy="74" r="2" fill="${c.stroke}"/>`,
+  // jégpalota csúcsos tornyokkal
+  R: c => `${snow(c)}
+    <path d="M26 86 L26 50 L31 28 L36 50 L40 50 L40 36 L50 8 L60 36 L60 50 L64 50 L69 28 L74 50 L74 86Z" ${S(c)}/>
+    <path d="M31 34 L31 50 M50 16 L50 36 M69 34 L69 50" stroke="#fff" stroke-width="2" opacity=".8" stroke-linecap="round"/>
+    <path d="M43 86 L43 72 Q50 62 57 72 L57 86Z" fill="${c.accent}" stroke="${c.stroke}" stroke-width="2"/>
+    <path d="M47 46 L50 42 L53 46 L50 50Z" fill="${c.accent}" stroke="${c.stroke}" stroke-width="1.2"/>
+    <path d="M29 60 L33 56 L37 60 L33 64Z M63 60 L67 56 L71 60 L67 64Z" fill="${c.accent}" stroke="${c.stroke}" stroke-width="1.2"/>
+    ${sparkle(76, 22, 4)}`,
+  // nagy hópehely talpon
+  B: c => `${snow(c)}
+    <path d="M44 86 L46 62 L54 62 L56 86Z" ${S(c)}/>
+    <circle cx="50" cy="38" r="27" fill="${c.accent}" opacity=".18"/>
+    ${flake(50, 38, 24, c)}
+    <circle cx="50" cy="38" r="5" fill="${c.accent}" stroke="${c.stroke}" stroke-width="1.6"/>`,
+  // rénszarvas agancsokkal
+  N: c => `${snow(c)}
+    <path d="M60 30 L65 14 M64 18 L72 14 M63 23 L57 15 M52 31 L46 16 M48 23 L40 19 M47 20 L49 12" stroke="${c.stroke}" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M60 30 L65 14 M64 18 L72 14 M63 23 L57 15 M52 31 L46 16 M48 23 L40 19 M47 20 L49 12" stroke="#c08a52" stroke-width="3" stroke-linecap="round"/>
+    <path d="M70 86 C72 64 73 47 66 33 L62 26 C50 28 38 34 30 44 C24 52 20 58 22 63 C24 68 32 69 38 66 C44 63 48 62 50 64 C46 72 38 79 34 86Z" ${S(c)}/>
+    <path d="M60 30 Q70 26 74 34 Q68 36 64 36Z" ${S(c)}/>
+    <circle cx="46" cy="42" r="3" fill="#1e293b"/><circle cx="47" cy="41" r="1" fill="#fff"/>
+    <ellipse cx="25" cy="60" rx="4.5" ry="3.6" fill="#1e293b"/>
+    <path d="M30 67 Q34 69 38 66" fill="none" stroke="${c.stroke}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M44 70 Q58 76 70 68" fill="none" stroke="${c.accent}" stroke-width="5" stroke-linecap="round"/>`,
+  // a hercegnő: két vörösesbarna copf, kis tiara
+  Q: c => `${snow(c)}
+    <path d="M30 86 Q33 62 42 55 L58 55 Q67 62 70 86Z" ${S(c)}/>
+    <path d="M42 55 L50 66 L58 55" fill="none" stroke="${c.accent}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M34 86 Q42 80 50 86 Q58 80 66 86" fill="none" stroke="${c.accent}" stroke-width="2.2"/>
+    ${braid([[37, 44, 4.2], [36, 51, 4], [35.5, 58, 3.7], [35.5, 64.5, 3.3]], '#a1441b', '#5c2410')}
+    ${braid([[63, 44, 4.2], [64, 51, 4], [64.5, 58, 3.7], [64.5, 64.5, 3.3]], '#a1441b', '#5c2410')}
+    <circle cx="50" cy="39" r="12" fill="${SKIN}" stroke="${c.stroke}" stroke-width="2"/>
+    <path d="M37.5 40 Q37 25 50 25 Q63 25 62.5 40 Q60 31 52 30 Q47 34 40 33 Q38 36 37.5 40Z" fill="#a1441b" stroke="#5c2410" stroke-width="1.3"/>
+    <path d="M51 26 Q53 30 56 30" fill="none" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/>
+    ${face(39)}
+    <path d="M43 26 L45 19 L50 23 L55 19 L57 26Z" fill="${GOLD.fill}" stroke="${GOLD.stroke}" stroke-width="1.3" stroke-linejoin="round"/>`,
+  // a jégkirálynő: platinaszőke oldalfonat, magas jégkorona, áttetsző palást hópelyhekkel
+  K: c => `${snow(c)}
+    <path d="M26 86 L37 48 L63 48 L74 86Z" fill="${c.accent}" opacity=".4" stroke="${c.stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+    ${sparkle(31, 76, 3)}${sparkle(69, 70, 3)}${sparkle(66, 82, 2.5)}
+    <path d="M33 86 Q38 60 44 51 L56 51 Q62 60 67 86Z" ${S(c)}/>
+    <path d="M44 51 Q50 58 56 51" fill="none" stroke="${c.accent}" stroke-width="2.2"/>
+    ${flake(50, 72, 6, c, 1.6)}
+    <circle cx="50" cy="37" r="11.5" fill="${SKIN}" stroke="${c.stroke}" stroke-width="2"/>
+    <path d="M38.5 38 Q37 22 50 22 Q64 22 61.5 34 Q58 27 49 28 Q43 30 38.5 38Z" fill="#f1f5f9" stroke="#64748b" stroke-width="1.3"/>
+    <path d="M54 23 Q60 18 63 26" fill="none" stroke="#f1f5f9" stroke-width="5" stroke-linecap="round"/>
+    ${braid([[40, 44, 4.4], [41, 51, 4.2], [42.5, 58, 3.9], [44, 64.5, 3.5], [45.5, 70.5, 3]], '#f1f5f9', '#64748b')}
+    ${face(37)}
+    <path d="M40 23 L41 8 L46 17 L50 2 L54 17 L59 8 L60 23Z" fill="#e0f2fe" stroke="${c.stroke}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M47 20 L50 15 L53 20 L50 23Z" fill="#38bdf8" stroke="${c.stroke}" stroke-width="1"/>`,
+}
+
+// ── Karácsony ───────────────────────────────────────────────
+const RED = '#dc2626'
+const GREEN = '#16a34a'
+const icing = (d, c) => `<path d="${d}" fill="none" stroke="${c.stroke}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+const XMAS = {
+  // mézeskalács-emberke cukormázzal
+  P: c => `${snow(c)}
+    <path d="M42 48 L30 55 Q24 59 28 65 L40 60 L39 74 L32 83 Q31 90 38 88 L50 78 L62 88 Q69 90 68 83 L61 74 L60 60 L72 65 Q76 59 70 55 L58 48Z" ${S(c)}/>
+    <circle cx="50" cy="37" r="12" ${S(c)}/>
+    ${icing('M29 59 l2.5 -2.5 l2.5 2.5 l2.5 -2.5 M64 57 l2.5 2.5 l2.5 -2.5 l2.5 2.5 M34 84 l2.5 -2.5 l2.5 2.5 M61 82 l2.5 2.5 l2.5 -2.5', c)}
+    ${icing('M45 41 Q50 45 55 41', c)}
+    <circle cx="45.5" cy="35" r="2" fill="${c.ink}"/><circle cx="54.5" cy="35" r="2" fill="${c.ink}"/>
+    <circle cx="50" cy="56" r="2.6" fill="${RED}" stroke="${c.stroke}" stroke-width="1"/><circle cx="50" cy="65" r="2.6" fill="${GREEN}" stroke="${c.stroke}" stroke-width="1"/>`,
+  // mézeskalács-ház havas tetővel
+  R: c => `${snow(c)}
+    <rect x="61" y="24" width="9" height="18" ${S(c)}/>
+    <rect x="28" y="50" width="44" height="36" ${S(c)}/>
+    <path d="M21 53 L50 24 L79 53Z" fill="#fff" stroke="${c.stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M27 53 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0" fill="#fff" stroke="${c.stroke}" stroke-width="1.6"/>
+    ${[[36, 44, RED], [44, 36, GREEN], [56, 36, RED], [64, 44, GREEN], [50, 31, '#facc15']].map(([x, y, f]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="${f}" stroke="${c.stroke}" stroke-width="1"/>`).join('')}
+    <rect x="44" y="68" width="12" height="18" rx="6" fill="${RED}" stroke="${c.stroke}" stroke-width="2"/>
+    <rect x="32" y="64" width="9" height="9" rx="1.5" fill="#fde047" stroke="${c.stroke}" stroke-width="1.6"/>
+    <rect x="59" y="64" width="9" height="9" rx="1.5" fill="#fde047" stroke="${c.stroke}" stroke-width="1.6"/>`,
+  // cukorpálca masnival
+  B: c => `${snow(c)}
+    <path d="M57 86 L57 34 Q57 17 44 17 Q31 17 31 31" fill="none" stroke="${c.stroke}" stroke-width="14" stroke-linecap="round"/>
+    <path d="M57 86 L57 34 Q57 17 44 17 Q31 17 31 31" fill="none" stroke="${c.body}" stroke-width="9.5" stroke-linecap="round"/>
+    <path d="M57 86 L57 34 Q57 17 44 17 Q31 17 31 31" fill="none" stroke="${RED}" stroke-width="9.5" stroke-dasharray="5 6"/>
+    <path d="M57 56 L46 50 L46 62Z M57 56 L68 50 L68 62Z" fill="${GREEN}" stroke="${c.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="57" cy="56" r="3.2" fill="${GREEN}" stroke="${c.stroke}" stroke-width="1.4"/>`,
+  // hintaló mikulássapkában, sállal
+  N: c => `
+    <path d="M18 84 Q50 96 82 84" fill="none" stroke="${c.stroke}" stroke-width="6" stroke-linecap="round"/><path d="M18 84 Q50 96 82 84" fill="none" stroke="${RED}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M70 86 C72 64 73 47 66 33 L67 22 L58 29 C48 28 38 34 30 44 C24 52 20 58 22 63 C24 68 32 69 38 66 C44 63 48 62 50 64 C46 72 38 79 34 86Z" ${S(c)}/>
+    <path d="M66 33 C71 47 71 64 69 80" fill="none" stroke="${c.accent}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M48 31 Q54 9 76 12 Q74 20 68 24 Q64 26 64 32Z" fill="${RED}" stroke="${c.stroke}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="76" cy="13" r="4.5" fill="#fff" stroke="${c.stroke}" stroke-width="1.4"/>
+    <path d="M46 32 Q56 26 66 32" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="46" cy="42" r="3.2" fill="${c.ink}"/>
+    <circle cx="26" cy="60" r="1.8" fill="${c.stroke}"/>
+    <path d="M42 67 Q56 74 70 66" fill="none" stroke="${GREEN}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M60 71 L58 81" stroke="${GREEN}" stroke-width="5" stroke-linecap="round"/>`,
+  // angyalka glóriával és csillaggal
+  Q: c => `${snow(c)}
+    <path d="M42 54 Q22 38 18 54 Q22 68 40 64Z M58 54 Q78 38 82 54 Q78 68 60 64Z" fill="#fff" stroke="${c.stroke}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 52 Q30 50 36 56 M76 52 Q70 50 64 56" fill="none" stroke="${c.stroke}" stroke-width="1.2" opacity=".5"/>
+    <path d="M33 86 Q37 58 50 51 Q63 58 67 86Z" ${S(c)}/>
+    <circle cx="50" cy="40" r="11" fill="${SKIN}" stroke="${c.stroke}" stroke-width="2"/>
+    <path d="M39 41 Q37 27 50 28 Q63 27 61 41 Q58 33 50 33 Q42 33 39 41Z" fill="#facc15" stroke="#a16207" stroke-width="1.3"/>
+    ${face(41)}
+    <ellipse cx="50" cy="22" rx="12" ry="3.8" fill="none" stroke="${GOLD.stroke}" stroke-width="4.5"/><ellipse cx="50" cy="22" rx="12" ry="3.8" fill="none" stroke="${GOLD.fill}" stroke-width="2.6"/>
+    ${star5(50, 68, 7, GOLD.fill, GOLD.stroke)}`,
+  // mikulás: piros sapka, fehér szakáll, öv aranycsattal
+  K: c => `${snow(c)}
+    <path d="M27 86 Q29 56 50 53 Q71 56 73 86Z" ${S(c)}/>
+    <rect x="29" y="72" width="42" height="7" rx="2" fill="#1c1917"/>
+    <rect x="45" y="71" width="10" height="9" rx="1.5" fill="none" stroke="${GOLD.fill}" stroke-width="2.4"/>
+    <path d="M48 56 L48 86" stroke="#fff" stroke-width="4" opacity=".9"/>
+    <circle cx="50" cy="40" r="12.5" fill="${SKIN}" stroke="${c.stroke}" stroke-width="2"/>
+    <path d="M36 42 Q36 64 50 66 Q64 64 64 42 Q58 52 50 50 Q42 52 36 42Z" fill="#fff" stroke="#94a3b8" stroke-width="1.4"/>
+    <path d="M41 47 Q45 44 50 47 Q55 44 59 47 Q55 50 50 48.5 Q45 50 41 47Z" fill="#fff" stroke="#94a3b8" stroke-width="1.2"/>
+    <circle cx="45.5" cy="39" r="1.8" fill="#1e293b"/><circle cx="54.5" cy="39" r="1.8" fill="#1e293b"/>
+    <circle cx="50" cy="43.5" r="2.6" fill="#fb7185"/>
+    <path d="M37 33 Q40 10 62 10 Q74 12 74 26 Q68 20 63 22 L63 33Z" fill="${RED}" stroke="${c.stroke}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="74" cy="27" r="4.5" fill="#fff" stroke="${c.stroke}" stroke-width="1.4"/>
+    <rect x="35" y="29" width="30" height="7.5" rx="3.7" fill="#fff" stroke="${c.stroke}" stroke-width="1.6"/>
+    ${star5(50, 20, 4, GOLD.fill, GOLD.stroke)}`,
+}
+
+const SET_FOR = { edes: SWEETS, allat: ANIMALS, jeg: ICE, mez: XMAS }
 
 const outRoot = join(process.cwd(), 'public', 'fairy', 'pieces')
 let n = 0

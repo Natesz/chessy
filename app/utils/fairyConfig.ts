@@ -27,7 +27,7 @@ export const FAIRY_SKINS: FairySkin[] = [
 export const FAIRY_THEMES: FairySkin[] = [
   { id: 'tunder', name: 'Tündér', emoji: '🧚' },
   { id: 'jeg', name: 'Jégvarázs', emoji: '❄️' },
-  { id: 'mez', name: 'Mézeskalács', emoji: '🍯' },
+  { id: 'mez', name: 'Karácsony', emoji: '🎅' },
   { id: 'edes', name: 'Édességbolt', emoji: '🧁' },
   { id: 'allat', name: 'Állatkert', emoji: '🦁' },
 ]

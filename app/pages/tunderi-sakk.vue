@@ -96,11 +96,11 @@ const allDone = computed(() => solved.value.length === FAIRY_PUZZLES.length)
           <ChessFairyBoard :fen="freeFen" :skin="skin" :theme="theme" :stickers="stickers" />
         </div>
         <div class="flex w-full max-w-sm flex-col justify-center gap-3 sm:w-56 sm:shrink-0">
-          <button class="rounded-3xl bg-pink-500 px-3 py-5 text-lg font-extrabold text-white shadow-lg hover:bg-pink-600" @click="view = 'puzzles'">
-            🧩 Varázsfeladványok
-          </button>
           <button class="rounded-3xl bg-purple-500 px-3 py-5 text-lg font-extrabold text-white shadow-lg hover:bg-purple-600" @click="view = 'decorate'">
             🎨 Díszítsd fel!
+          </button>
+          <button class="rounded-3xl bg-pink-500 px-3 py-5 text-lg font-extrabold text-white shadow-lg hover:bg-pink-600" @click="view = 'puzzles'">
+            🧩 Varázsfeladványok
           </button>
         </div>
       </div>

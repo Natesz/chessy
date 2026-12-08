@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
-<rect x="22" y="81" width="56" height="10" rx="5" fill="url(#g)" stroke="#0a1740" stroke-width="2.5"/>
-<path d="M34 82 Q29 66 40 57 L60 57 Q71 66 66 82Z" fill="url(#g)" stroke="#0a1740" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M50 16 C65 28 67 42 59 52 L41 52 C33 42 35 28 50 16Z" fill="url(#g)" stroke="#0a1740" stroke-width="2.5" stroke-linejoin="round"/>
-<ellipse cx="50" cy="55" rx="15" ry="4.5" fill="#a5f3fc" stroke="#0a1740" stroke-width="2"/>
-<polygon points="50.0,28.0 52.1,33.1 57.6,33.5 53.4,37.1 54.7,42.5 50.0,39.6 45.3,42.5 46.6,37.1 42.4,33.5 47.9,33.1" fill="#fcd34d" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
-<circle cx="50" cy="12" r="4.5" fill="#fcd34d" stroke="#b45309" stroke-width="1.5"/>
-<circle cx="42" cy="70" r="2" fill="#a5f3fc"/><circle cx="58" cy="70" r="2" fill="#a5f3fc"/><circle cx="50" cy="74" r="2" fill="#a5f3fc"/>
-<path d="M73 19 Q73 24 78 24 Q73 24 73 29 Q73 24 68 24 Q73 24 73 19Z" fill="#ffffff" stroke="#f9a8d4" stroke-width="0.6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><ellipse cx="50" cy="88" rx="31" ry="5.5" fill="#f0f9ff" stroke="#0a1740" stroke-width="2"/>
+<path d="M44 86 L46 62 L54 62 L56 86Z" fill="url(#g)" stroke="#0a1740" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="50" cy="38" r="27" fill="#a5f3fc" opacity=".18"/>
+<path d="M50 38 L50.0 14.0 M50.0 23.6 L44.8 18.0 M50.0 23.6 L55.2 18.0 M50 38 L70.8 26.0 M62.5 30.8 L64.7 23.5 M62.5 30.8 L70.0 32.5 M50 38 L70.8 50.0 M62.5 45.2 L70.0 43.5 M62.5 45.2 L64.7 52.5 M50 38 L50.0 62.0 M50.0 52.4 L55.2 58.0 M50.0 52.4 L44.8 58.0 M50 38 L29.2 50.0 M37.5 45.2 L35.3 52.5 M37.5 45.2 L30.0 43.5 M50 38 L29.2 26.0 M37.5 30.8 L30.0 32.5 M37.5 30.8 L35.3 23.5 " fill="none" stroke="#0a1740" stroke-width="5.800000000000001" stroke-linecap="round"/><path d="M50 38 L50.0 14.0 M50.0 23.6 L44.8 18.0 M50.0 23.6 L55.2 18.0 M50 38 L70.8 26.0 M62.5 30.8 L64.7 23.5 M62.5 30.8 L70.0 32.5 M50 38 L70.8 50.0 M62.5 45.2 L70.0 43.5 M62.5 45.2 L64.7 52.5 M50 38 L50.0 62.0 M50.0 52.4 L55.2 58.0 M50.0 52.4 L44.8 58.0 M50 38 L29.2 50.0 M37.5 45.2 L35.3 52.5 M37.5 45.2 L30.0 43.5 M50 38 L29.2 26.0 M37.5 30.8 L30.0 32.5 M37.5 30.8 L35.3 23.5 " fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+<circle cx="50" cy="38" r="5" fill="#a5f3fc" stroke="#0a1740" stroke-width="1.6"/></svg>
