@@ -262,3 +262,9 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - 6 táblaskin, matricák a mezőkön, szabad bábu-rendezés („Unikornisok a sarokba!”)
 - 20 gépileg ellenőrzött feladvány (matt 1, villa, matt 2), kétszintű segítség, konfetti, csillagok
 - Állapot mentése a böngészőben; Playwright e2e teszt
+
+### Patch-ek
+
+| Patch | Hiba | Megoldás |
+|-------|------|----------|
+| `iter-07-patch-01-signature.md` | Helyőrző név és aláírás | Név: Enikő; kézírásos aláírás (`FairySignature.vue`): saját rajzolású N félkörös bal szárral, Great Vibes betűtípus, az utolsó „a”-ból esernyőív a nevek fölött, „íródó” animáció |

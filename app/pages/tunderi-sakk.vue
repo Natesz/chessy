@@ -78,9 +78,10 @@ const allDone = computed(() => solved.value.length === FAIRY_PUZZLES.length)
         <p class="mt-2 text-lg leading-relaxed text-purple-800">
           {{ FAIRY_GIFT.message }}
         </p>
-        <p class="mt-3 text-right font-semibold italic text-pink-600">
-          – {{ FAIRY_GIFT.from }}
-        </p>
+        <div class="mt-2 flex flex-col items-end">
+          <span class="text-sm italic text-pink-500">Szeretettel:</span>
+          <ChessFairySignature :name="FAIRY_GIFT.from" />
+        </div>
       </div>
       <div class="w-full max-w-sm">
         <ChessFairyBoard :fen="freeFen" :skin="skin" :theme="theme" :stickers="stickers" />

@@ -2,8 +2,9 @@
 
 /** Az ajándékozott neve és a karácsonyi üzenet. */
 export const FAIRY_GIFT = {
-  name: 'Kis Tündér', // TODO: az unokahúg neve
-  from: 'a nagybátyád', // TODO: aláírás
+  name: 'Enikő',
+  fullName: 'Nagy Enikő',
+  from: 'Nagy Attila', // kézírásos aláírásként jelenik meg (FairySignature)
   message: 'Boldog karácsonyt! Ez a sakktábla csak a tiéd: díszítsd fel, öltöztesd fel, és oldd meg a varázsfeladványokat. Ha elakadsz, hívj, és együtt megfejtjük! 💖',
 }
 
