@@ -282,3 +282,15 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - Billentyűzet + érintés (húzás, koppintás, érintőgombok), teljes képernyő
 - Csillagok és pálya-feloldás a böngészőben, „A nap hőse” oklevél
 - Botos teljesíthetőség-ellenőrzés; Playwright e2e teszt
+
+---
+
+## Iteráció 09 – Eszter cukrászdája (karácsonyi ajándékjáték)
+
+**Terv:** `docs/plans/iter-09-main-eszter-cukraszda.md`
+**Státusz:** ✅ Kész
+
+### Implementált feature-ök
+- `/eszter-cukraszda` – menü nélküli cukrászda-játék: sütés, díszítés, kiszolgálás, 5 nap, napi kimutatás
+- Bolt-fejlesztések a kasszából, VIP vendégek, odaégés, borravaló a gyorsaság szerint
+- Bot-alapú nehézség-hangolás; Playwright e2e teszt

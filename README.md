@@ -31,6 +31,15 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 
 ---
 
+## Eszter cukrászdája – karácsonyi ajándékjáték (Iteráció 09)
+
+- **Saját cukrászda** egy 14 éves lánynak, aki szeret főzni: sütés, mázazás, díszítés és a vendégek kiszolgálása időre
+- **5 nap**, egyre több és türelmetlenebb vendéggel (VIP-ek dupla borravalóval); minden nap végén kimutatás a bevételről, borravalóról és az alapanyagköltségről
+- A haszonból fejleszthető a bolt: új receptek, második és turbó sütő, dekoráció, borravalós üveg
+- A végén „Az év cukrásza” oklevél; a haladás a böngészőben megmarad
+
+---
+
 ## Patrik napja – karácsonyi ajándékjáték (Iteráció 08)
 
 - **Saját arcade játék** egy 13 éves fiúnak, amelyben ő a főszereplő, és egy teljes napját játssza végig
