@@ -37,6 +37,7 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 - **Öltöztethető tábla**: szivárványos, cukorka, tenger, csillagos ég és más „ruhák”, matricák a mezőkre, és a bábuk szabadon elrendezhetők
 - **20 varázsfeladvány** (matt egy és két lépésben, villa) segítséggel, csillagokkal és konfettivel; minden feladványt a gép ellenőrzött
 - A haladás és a díszítés a böngészőben megmarad
+- **Bővítés (patch-02)**: a táblák már formában is különböznek (átívelő szivárvány, hullámos tenger, nyalókás, mentacukros, csillagos, szívecskés), két új, teljesen más bábukészlet (Édességbolt: makaron, fagyi, torta…; Állatkert: csibe, elefánt, bagoly, póni, cica, oroszlán), a díszítés és az öltöztetés egy menüpontba került, a gombok a tábla mellett vannak
 
 ---
 

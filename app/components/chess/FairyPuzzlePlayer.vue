@@ -121,9 +121,9 @@ function hint() {
 </script>
 
 <template>
-  <div class="flex w-full flex-col items-center gap-4 lg:flex-row lg:items-start lg:justify-center">
+  <div class="flex w-full flex-col items-center gap-4 md:flex-row md:items-start md:justify-center">
     <ChessFairyConfetti :fire-key="confettiKey" />
-    <div class="w-full max-w-[560px]">
+    <div class="w-full max-w-[560px] md:flex-1">
       <ChessFairyBoard
         :fen="fen"
         :orientation="solverColor"
@@ -140,7 +140,7 @@ function hint() {
       />
     </div>
 
-    <div class="flex w-full max-w-[560px] flex-col gap-3 rounded-3xl bg-white/80 p-4 shadow-lg lg:max-w-xs">
+    <div class="flex w-full max-w-[560px] flex-col gap-3 rounded-3xl bg-white/80 p-4 shadow-lg md:w-72 md:shrink-0">
       <button class="self-start text-sm font-semibold text-purple-500 hover:text-purple-700" @click="emit('back')">
         ← Vissza a feladványokhoz
       </button>

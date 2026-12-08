@@ -4,6 +4,7 @@ import { Chessground } from 'chessground'
 import type { Api } from 'chessground/api'
 import type { Key } from 'chessground/types'
 import { FAIRY_THEMES } from '~/utils/fairyConfig'
+import { buildFairySkinCss } from '~/utils/fairySkinCss'
 
 const props = withDefaults(defineProps<{
   fen: string
@@ -46,7 +47,7 @@ const pieceCss = FAIRY_THEMES.map(t => Object.entries(ROLES).map(([role, code]) 
   `.fairy-theme-${t.id} .cg-wrap piece.${role}.white{background-image:url('/fairy/pieces/${t.id}/w${code}.svg')}`
   + `.fairy-theme-${t.id} .cg-wrap piece.${role}.black{background-image:url('/fairy/pieces/${t.id}/b${code}.svg')}`,
 ).join('')).join('')
-useHead({ style: [{ key: 'fairy-pieces', textContent: pieceCss }] })
+useHead({ style: [{ key: 'fairy-pieces', textContent: pieceCss }, { key: 'fairy-skins', textContent: buildFairySkinCss() }] })
 
 function movableConfig() {
   if (props.mode === 'free') return { free: true, color: 'both' as const, dests: undefined }
@@ -164,46 +165,7 @@ watch(() => props.shakeKey, () => {
 @import 'chessground/assets/chessground.brown.css';
 @import 'chessground/assets/chessground.cburnett.css';
 
-/* Táblaskinek. A conic-gradient egy 2×2-es csempét rajzol (jobb felső = sötét mező, bal felső = világos). */
-.fairy-board:not(.fairy-skin-klasszikus) .cg-wrap cg-board {
-  background-size: 25% 25%, 100% 100%;
-}
-.fairy-skin-szivarvany { background: linear-gradient(135deg, #fbcfe8, #c4b5fd); }
-.fairy-skin-szivarvany .cg-wrap cg-board {
-  background-color: transparent;
-  background-image:
-    conic-gradient(rgba(90,30,120,.10) 25%, rgba(255,255,255,.72) 0 50%, rgba(90,30,120,.10) 0 75%, rgba(255,255,255,.72) 0),
-    linear-gradient(135deg, #ff8fa3, #ffb07a, #ffe066, #8ee6a8, #7cc8f0, #a99cf0, #e09ce8);
-}
-.fairy-skin-cukorka { background: linear-gradient(135deg, #f9a8d4, #fde68a); }
-.fairy-skin-cukorka .cg-wrap cg-board {
-  background-color: #ffe4f1;
-  background-image: conic-gradient(#f9a8d4 25%, #fff1f8 0 50%, #f9a8d4 0 75%, #fff1f8 0), none;
-}
-.fairy-skin-tenger { background: linear-gradient(135deg, #67e8f9, #3b82f6); }
-.fairy-skin-tenger .cg-wrap cg-board {
-  background-color: #e0f7fa;
-  background-image: conic-gradient(#5ec8ef 25%, #e6fbff 0 50%, #5ec8ef 0 75%, #e6fbff 0), none;
-}
-.fairy-skin-csillagos { background: linear-gradient(135deg, #312e81, #701a75); }
-.fairy-board.fairy-skin-csillagos .cg-wrap cg-board {
-  background-color: #2a2766;
-  background-image:
-    conic-gradient(rgba(40,32,110,.45) 25%, rgba(190,180,250,.72) 0 50%, rgba(40,32,110,.45) 0 75%, rgba(190,180,250,.72) 0),
-    radial-gradient(circle at 12% 18%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 67% 9%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 38% 52%, #fef9c3 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 84% 71%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 22% 88%, #fff 0 1px, transparent 2px),
-    linear-gradient(135deg, #1e1b4b, #4c1d95);
-  background-size: 25% 25%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-}
-.fairy-skin-menta { background: linear-gradient(135deg, #86efac, #fde68a); }
-.fairy-skin-menta .cg-wrap cg-board {
-  background-color: #ecfccb;
-  background-image: conic-gradient(#8fdcaa 25%, #f3fde8 0 50%, #8fdcaa 0 75%, #f3fde8 0), none;
-}
-.fairy-skin-klasszikus { background: linear-gradient(135deg, #d6b48a, #8b5a2b); }
+/* A táblaskinek CSS-e: utils/fairySkinCss.ts (useHead-del kerül be). */
 
 /* Csillogás a figurákon, rózsaszín jelölések */
 .fairy-board .cg-wrap piece { filter: drop-shadow(0 1px 1.5px rgba(80, 20, 90, .35)); }

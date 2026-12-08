@@ -57,3 +57,17 @@ test.describe('Tündérsakk', () => {
     await expect(message(page)).toContainText('MATT')
   })
 })
+
+test('díszítés: egy menüpontban a tábla ruhája, a bábuk és a matricák', async ({ page }) => {
+  await page.goto('/tunderi-sakk')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.getByRole('button', { name: 'Díszítsd fel!' }).click()
+  await page.getByRole('button', { name: 'Tenger' }).click()
+  await expect(page.locator('.fairy-board').first()).toHaveClass(/fairy-skin-tenger/)
+  await page.getByRole('button', { name: '🧸 Bábuk' }).click()
+  await page.getByRole('button', { name: 'Állatkert' }).click()
+  await expect(page.locator('.fairy-board').first()).toHaveClass(/fairy-theme-allat/)
+  await page.getByRole('button', { name: '✨ Matricák' }).click()
+  await expect(page.getByRole('button', { name: '🧽 Matricák le' })).toBeVisible()
+})

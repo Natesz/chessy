@@ -19,7 +19,8 @@ export const FAIRY_SKINS: FairySkin[] = [
   { id: 'cukorka', name: 'Cukorka', emoji: '🍭' },
   { id: 'tenger', name: 'Tenger', emoji: '🐬' },
   { id: 'csillagos', name: 'Csillagos ég', emoji: '🌙' },
-  { id: 'menta', name: 'Mentafagyi', emoji: '🍃' },
+  { id: 'menta', name: 'Mentacukor', emoji: '🍃' },
+  { id: 'sziv', name: 'Szívecskék', emoji: '💕' },
   { id: 'klasszikus', name: 'Klasszikus', emoji: '♟️' },
 ]
 
@@ -27,6 +28,8 @@ export const FAIRY_THEMES: FairySkin[] = [
   { id: 'tunder', name: 'Tündér', emoji: '🧚' },
   { id: 'jeg', name: 'Jégvarázs', emoji: '❄️' },
   { id: 'mez', name: 'Mézeskalács', emoji: '🍯' },
+  { id: 'edes', name: 'Édességbolt', emoji: '🧁' },
+  { id: 'allat', name: 'Állatkert', emoji: '🦁' },
 ]
 
 export const FAIRY_STICKERS = ['⭐', '💖', '🌸', '🦋', '🍭', '🌈', '🐱', '🍓', '👑', '🎀', '❄️', '🎄']
