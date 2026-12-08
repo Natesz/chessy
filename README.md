@@ -36,6 +36,7 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 - **Saját „egy napom” játék** egy 14 éves lánynak, ugyanabban a stílusban, mint Patriké
 - **4 pálya**: biciklivel a suliba a faluban (kis és nagy ugratás), logikai fejtörő a suliban (négy ház, négy cica – kérhető új feladvány is), sütés a konyhában időre (hozzávalók, sütő, díszítés, láb alatt a macska), rendrakás a szobában
 - Csillagok, „A nap sztárja” oklevél és ranglista; a korábbi cukrászdás játék helyett, a régi link is ide visz
+- Lányosabb, rózsaszínes menü; mindhárom ajándékoldalon ugyanaz a kézírásos aláírás
 
 ---
 

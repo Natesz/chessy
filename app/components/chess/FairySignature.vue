@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Kézírásos aláírás: saját rajzolású „N” (a bal szára félkörrel indul), a többi betű írott betűtípussal,
 // a végén az utolsó „a” visszakanyarodik, és esernyőként átíveli a neveket. Magától „íródik”.
-const props = defineProps<{ name: string }>()
+const props = withDefaults(defineProps<{ name: string, color?: string }>(), { color: '#be185d' })
 
 useHead({
   link: [
@@ -68,7 +68,7 @@ onMounted(async () => {
     role="img"
     :aria-label="name"
   >
-    <g fill="none" stroke="#be185d" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" :stroke="color" stroke-linecap="round" stroke-linejoin="round">
       <path class="sig-stroke sig-n" :d="nPath" stroke-width="2.4" pathLength="1" />
       <path class="sig-stroke sig-umbrella" :d="umbrella" stroke-width="2" pathLength="1" />
     </g>
@@ -77,7 +77,7 @@ onMounted(async () => {
       class="sig-text"
       :x="textX"
       :y="BASE"
-      fill="#be185d"
+      :fill="color"
       font-size="50"
       style="font-family: 'Great Vibes', 'Brush Script MT', cursive"
     >{{ rest }}</text>

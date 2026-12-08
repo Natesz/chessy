@@ -54,6 +54,10 @@ export interface DayGift {
   /** Oklevél címe, pl. „A NAP HŐSE” */
   heroTitle: string
   finalText: string
+  /** Kézírásos aláírás (FairySignature) */
+  signature: string
+  /** Színvilág: alap (cián arcade) vagy rózsaszínes */
+  theme?: 'rose'
 }
 
 export interface Rival { name: string, score: number, note: string }

@@ -2,7 +2,7 @@
 // Eszter napja – karácsonyi ajándékjáték. A menüben nem szerepel, csak a linkkel érhető el.
 import { ESZTER_GIFT, ESZTER_LEVELS, ESZTER_RIVALS } from '~/utils/eszterday/levels'
 
-definePageMeta({ layout: 'arcade' })
+definePageMeta({ layout: 'arcade-rose' })
 useHead({ title: `${ESZTER_GIFT.name} napja 🚲` })
 </script>
 

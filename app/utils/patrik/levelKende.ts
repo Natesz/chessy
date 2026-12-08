@@ -31,6 +31,7 @@ export class KendeLevel implements Level {
   private mop = 0 // hány kakit tud még feltakarítani a kezében lévő felmosó
   private stuck = 0
   private stuckImmune = 0
+  private pause = 0
   private startX = 400
   private startY = 120
   private pdir = 0
@@ -91,6 +92,11 @@ export class KendeLevel implements Level {
     this.stuckImmune = Math.max(0, this.stuckImmune - dt)
     if (this.stuck > 0) {
       this.stuck -= dt
+      dx = 0
+      dy = 0
+    }
+    if (this.pause > 0) {
+      this.pause -= dt
       dx = 0
       dy = 0
     }
@@ -170,7 +176,7 @@ export class KendeLevel implements Level {
       // Patrik is visszamegy a kezdőhelyére – nincs „campelés” a járóka előtt
       this.px = this.startX
       this.py = this.startY
-      this.stuck = 0
+      this.pause = 0.6 // Patrik is kap egy kis szünetet (Kendéé hosszabb)
     }
     // takarítás felmosóval – nélküle a kakiba lépés leragaszt
     this.poops = this.poops.filter((p) => {

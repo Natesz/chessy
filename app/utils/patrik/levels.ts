@@ -11,6 +11,7 @@ export const PATRIK_GIFT: DayGift = {
   heroTitle: 'A NAP HŐSE',
   finalText: 'Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és a fatert is kihívtad pingpongban. Nem semmi nap volt!',
   from: 'Attila',
+  signature: 'Nagy Attila',
   message: 'Boldog karácsonyt, Patrik! Ez a játék rólad szól: egy teljes nap villamossal, kapuval, Kendével és egy esti pingpongcsatával a fater ellen. Szerezd meg mind a 12 csillagot!',
 }
 
@@ -56,7 +57,7 @@ export const PATRIK_LEVELS: LevelInfo[] = [
 ]
 
 export const PATRIK_RIVALS: Rival[] = [
-  { name: 'Attila 🎮', score: 3150, note: 'a nagybácsi rekordja' },
+  { name: 'Attila 🎮', score: 3150, note: '' },
   { name: 'Fater 🏓', score: 2500, note: '„pingpongban azért én vagyok a jobb”' },
   { name: 'Tesitanár ⚽', score: 1900, note: '' },
   { name: 'Osztálytárs', score: 1450, note: '' },

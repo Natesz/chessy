@@ -312,4 +312,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - `/eszter-napja`: bicikli a faluban, logikai fejtörő (cicák, házak; új feladvány kérhető), sütés a konyhában, rendrakás
 - Közös `DayGame.vue` keret Patriknak és Eszternek; ranglista mindkettőnél
 - Patrik: Kende menekül és a végén nagyon gyors, elkapás után Patrik is visszakerül; hosszabb ideig látható feliratok
-
+- patch-01 (`docs/plans/iter-10-patch-01.md`): rózsaszínes Eszter-menü, kézírásos aláírás mindhárom oldalon, Kende-szünet Patriknak is

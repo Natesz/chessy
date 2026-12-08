@@ -11,6 +11,8 @@ const props = defineProps<{
   storeKey: string
 }>()
 const PATRIK_GIFT = props.gift
+const isRose = props.gift.theme === 'rose'
+const sigColor = isRose ? '#f9a8d4' : '#67e8f9'
 const PATRIK_LEVELS = props.levels
 
 type Screen = 'menu' | 'intro' | 'play' | 'result' | 'final'
@@ -187,11 +189,11 @@ async function fullscreen() {
 </script>
 
 <template>
-  <div ref="wrap" class="flex w-full flex-col items-center gap-4 bg-slate-950/0">
+  <div ref="wrap" class="flex w-full flex-col items-center gap-4 bg-slate-950/0" :class="{ 'theme-rose': isRose }">
     <!-- Fejléc -->
     <header class="flex w-full items-center justify-between gap-3">
       <button class="pixel text-left text-sm text-cyan-300 sm:text-lg" @click="screen = 'menu'">
-        {{ PATRIK_GIFT.title }}
+        <span v-if="isRose">✿ </span>{{ PATRIK_GIFT.title }}<span v-if="isRose"> ♡</span>
       </button>
       <div class="pixel rounded-lg bg-slate-800/80 px-3 py-2 text-xs text-yellow-300">
         ★ {{ total }} / {{ PATRIK_LEVELS.length * 3 }}
@@ -200,13 +202,16 @@ async function fullscreen() {
 
     <!-- Menü -->
     <section v-if="screen === 'menu'" class="flex w-full flex-col gap-4">
-      <div class="rounded-2xl border border-cyan-500/30 bg-slate-900/80 p-5 shadow-[0_0_30px_rgba(34,211,238,.15)]">
+      <div class="msg-card rounded-2xl border border-cyan-500/30 bg-slate-900/80 p-5">
+        <p v-if="isRose" class="mb-2 text-center text-3xl">
+          🌸 🚲 🧁 🐱 ✨
+        </p>
         <p class="text-base leading-relaxed text-slate-200 sm:text-lg">
           {{ PATRIK_GIFT.message }}
         </p>
-        <p class="mt-3 text-right text-sm italic text-cyan-300">
-          – {{ PATRIK_GIFT.from }}
-        </p>
+        <div class="mt-2 flex flex-col items-end">
+          <ChessFairySignature :name="PATRIK_GIFT.signature" :color="sigColor" />
+        </div>
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
@@ -286,7 +291,7 @@ async function fullscreen() {
         ref="canvas"
         :width="W"
         :height="H"
-        class="w-full max-w-[960px] touch-none rounded-xl border-2 border-indigo-500/50 shadow-[0_0_40px_rgba(99,102,241,.35)]"
+        class="game-canvas w-full max-w-[960px] touch-none rounded-xl border-2 border-indigo-500/50"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
@@ -362,8 +367,9 @@ async function fullscreen() {
         Minden pályán 3 csillag jár a legjobbaknak – megszerzed mind a {{ PATRIK_LEVELS.length * 3 }}-t?
       </p>
       <p class="text-sm italic text-cyan-300">
-        Boldog karácsonyt! – {{ PATRIK_GIFT.from }}
+        Boldog karácsonyt!
       </p>
+      <ChessFairySignature :name="PATRIK_GIFT.signature" :color="sigColor" />
       <div class="w-full text-left rounded-2xl border border-yellow-400/40 bg-slate-900/80 p-4">
         <p class="pixel mb-3 text-xs text-yellow-300">
           🏆 RANGLISTA
@@ -393,6 +399,27 @@ async function fullscreen() {
 </template>
 
 <style scoped>
+/* Alap (Patrik): cián arcade */
+.msg-card { box-shadow: 0 0 30px rgba(34, 211, 238, .15); }
+.game-canvas { box-shadow: 0 0 40px rgba(99, 102, 241, .35); }
+/* Rózsaszínes téma (Eszter) */
+.theme-rose .text-cyan-300 { color: #f9a8d4; }
+.theme-rose .border-cyan-500\/30 { border-color: rgba(244, 114, 182, .45); }
+.theme-rose .bg-cyan-400 { background-color: #f472b6; }
+.theme-rose .hover\:bg-cyan-300:hover { background-color: #f9a8d4; }
+.theme-rose .border-indigo-400\/40 { border-color: rgba(232, 121, 249, .45); }
+.theme-rose .bg-indigo-900\/50 { background-color: rgba(112, 26, 117, .45); }
+.theme-rose .hover\:border-cyan-300:hover { border-color: #f9a8d4; }
+.theme-rose .bg-cyan-500\/20 { background-color: rgba(236, 72, 153, .22); }
+.theme-rose .ring-cyan-400 { --tw-ring-color: #f472b6; }
+.theme-rose .border-indigo-500\/50 { border-color: rgba(236, 72, 153, .55); }
+.theme-rose .bg-slate-900\/80, .theme-rose .bg-slate-900\/85, .theme-rose .bg-slate-900\/90 { background-color: rgba(46, 16, 54, .82); }
+.theme-rose .msg-card { box-shadow: 0 0 34px rgba(244, 114, 182, .28); }
+.theme-rose .game-canvas { box-shadow: 0 0 40px rgba(236, 72, 153, .35); }
+.theme-rose .to-indigo-950 { background-image: linear-gradient(to bottom, #3b0a3f, #4a0d2e); }
+.theme-rose .pad { color: #f9a8d4; border-color: rgba(236, 72, 153, .55); background: rgba(59, 7, 64, .9); }
+.theme-rose .pad:active { background: #9d174d; }
+.theme-rose .pad-action { background: #f472b6; color: #3b0a3f; }
 .pixel { font-family: 'Press Start 2P', monospace; }
 .pad {
   display: flex; align-items: center; justify-content: center;

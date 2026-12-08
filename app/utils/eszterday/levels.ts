@@ -9,6 +9,8 @@ export const ESZTER_GIFT: DayGift = {
   title: 'ESZTER NAPJA',
   heroTitle: 'A NAP SZTÁRJA',
   from: 'Attila',
+  signature: 'Nagy Attila',
+  theme: 'rose',
   message: 'Boldog karácsonyt, Eszter! Ez a játék rólad szól: egy teljes nap biciklivel a faluban, egy fejtörő a suliban, sütés otthon és egy nagy rendrakás. Szerezd meg mind a 12 csillagot!',
   finalText: 'Beértél biciklivel, megfejtetted a cicás fejtörőt, megsütötted a sütit, és még a szobád is ragyog. Nem semmi nap volt!',
 }
@@ -54,7 +56,7 @@ export const ESZTER_LEVELS: LevelInfo[] = [
 ]
 
 export const ESZTER_RIVALS: Rival[] = [
-  { name: 'Attila 🎮', score: 3000, note: 'a nagybácsi rekordja' },
+  { name: 'Attila 🎮', score: 3000, note: '' },
   { name: 'Anya 👩', score: 2400, note: '„a rendrakásban azért én vagyok a jobb”' },
   { name: 'Osztályfőnök 📐', score: 1800, note: '' },
   { name: 'Padtárs', score: 1400, note: '' },
