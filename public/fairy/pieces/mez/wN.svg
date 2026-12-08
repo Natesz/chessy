@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fffaeb"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
+<rect x="22" y="81" width="56" height="10" rx="5" fill="url(#g)" stroke="#92400e" stroke-width="2.5"/>
+<g>
+<ellipse cx="73" cy="30" rx="7" ry="8" fill="#f87171" stroke="#92400e" stroke-width="1.2" transform="rotate(-20 73 30)"/><ellipse cx="72.4" cy="39" rx="7" ry="8" fill="#fb923c" stroke="#92400e" stroke-width="1.2" transform="rotate(-14 72.4 39)"/><ellipse cx="71.8" cy="48" rx="7" ry="8" fill="#facc15" stroke="#92400e" stroke-width="1.2" transform="rotate(-8 71.8 48)"/><ellipse cx="71.2" cy="57" rx="7" ry="8" fill="#4ade80" stroke="#92400e" stroke-width="1.2" transform="rotate(-2 71.2 57)"/><ellipse cx="70.6" cy="66" rx="7" ry="8" fill="#60a5fa" stroke="#92400e" stroke-width="1.2" transform="rotate(4 70.6 66)"/><ellipse cx="70" cy="75" rx="7" ry="8" fill="#a78bfa" stroke="#92400e" stroke-width="1.2" transform="rotate(10 70 75)"/>
+</g>
+<path d="M70 82 C72 64 73 47 66 33 L67 21 L58 29 C48 28 38 34 30 44 C24 52 20 58 22 63 C24 68 32 69 38 66 C44 63 48 62 50 64 C46 72 38 77 34 82Z" fill="url(#g)" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M51 31 L57 28 L41 5Z" fill="#fcd34d" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M47 20 L53 18 M45 15 L50 13 M49 25 L55 23" stroke="#b45309" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M43 43 Q47 46 51 43" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+<path d="M44 44 L42.5 47 M47 45 L47 48.5 M50 44 L51.5 47" stroke="#92400e" stroke-width="1.3" stroke-linecap="round"/>
+<circle cx="27" cy="60" r="1.6" fill="#92400e"/>
+<circle cx="38" cy="56" r="3.5" fill="#f59e0b" opacity="0.6"/>
+<path d="M22 25 Q22 30 27 30 Q22 30 22 35 Q22 30 17 30 Q22 30 22 25Z" fill="#ffffff" stroke="#f9a8d4" stroke-width="0.6"/><path d="M60 70 Q60 74 64 74 Q60 74 60 78 Q60 74 56 74 Q60 74 60 70Z" fill="#ffffff" stroke="#f9a8d4" stroke-width="0.6"/></svg>

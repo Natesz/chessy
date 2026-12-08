@@ -248,3 +248,17 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 | Statisztika dashboard | Személyes mérőszámok, Supabase backend |
 | Versenyszervezés | Svájci párosítási algoritmus |
 | Versenynaptár | chess.results.com scraping |
+
+---
+
+## Iteráció 07 – Tündérsakk (karácsonyi ajándékoldal)
+
+**Terv:** `docs/plans/iter-07-main-tunderi-sakk.md`
+**Státusz:** ✅ Kész
+
+### Implementált feature-ök
+- `/tunderi-sakk` – külön, menüben nem látható gyerekoldal, saját elrendezéssel
+- Saját SVG-figurák 3 témában (unikornis ló, mesetorony, hercegnő…)
+- 6 táblaskin, matricák a mezőkön, szabad bábu-rendezés („Unikornisok a sarokba!”)
+- 20 gépileg ellenőrzött feladvány (matt 1, villa, matt 2), kétszintű segítség, konfetti, csillagok
+- Állapot mentése a böngészőben; Playwright e2e teszt

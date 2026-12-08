@@ -31,6 +31,15 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 
 ---
 
+## Tündérsakk – karácsonyi ajándékoldal (Iteráció 07)
+
+- **Külön, gyerekbarát oldal** egy kezdő sakkozó kislánynak: a ló unikornis, a bástya mesetorony, a vezér hercegnő – három színtémában
+- **Öltöztethető tábla**: szivárványos, cukorka, tenger, csillagos ég és más „ruhák”, matricák a mezőkre, és a bábuk szabadon elrendezhetők
+- **20 varázsfeladvány** (matt egy és két lépésben, villa) segítséggel, csillagokkal és konfettivel; minden feladványt a gép ellenőrzött
+- A haladás és a díszítés a böngészőben megmarad
+
+---
+
 ## Pozíció-értékelő edzés (Iteráció 06)
 
 - **Új „Edzés” menüpont**: az oldal valódi, erős játékosok online játszmáiból mutat állásokat, és neked kell eldöntened, hogy Világos, Sötét áll jobban, vagy egyenlő az állás
