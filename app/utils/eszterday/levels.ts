@@ -11,7 +11,7 @@ export const ESZTER_GIFT: DayGift = {
   from: 'Attila',
   signature: 'Nagy Attila',
   theme: 'rose',
-  message: 'Boldog karácsonyt, Eszter! Ez a játék rólad szól: egy teljes nap biciklivel a faluban, egy fejtörő a suliban, sütés otthon és egy nagy rendrakás. Szerezd meg mind a 12 csillagot!',
+  message: 'Boldog karácsonyt, Eszter! Ez a játék egy teljes napodról szól: biciklivel a suliba a falun át, logikai fejtörő a suliban, sütés otthon a konyhában, este pedig nagy rendrakás a szobádban. Szerezd meg mind a 12 csillagot!',
   finalText: 'Beértél biciklivel, megfejtetted a cicás fejtörőt, megsütötted a sütit, és még a szobád is ragyog. Nem semmi nap volt!',
 }
 

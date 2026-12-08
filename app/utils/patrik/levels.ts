@@ -12,7 +12,7 @@ export const PATRIK_GIFT: DayGift = {
   finalText: 'Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és a fatert is kihívtad pingpongban. Nem semmi nap volt!',
   from: 'Attila',
   signature: 'Nagy Attila',
-  message: 'Boldog karácsonyt, Patrik! Ez a játék rólad szól: egy teljes nap villamossal, kapuval, Kendével és egy esti pingpongcsatával a fater ellen. Szerezd meg mind a 12 csillagot!',
+  message: 'Boldog karácsonyt, Patrik! Ez a játék egy teljes napodról szól: villamossal a suliba, foci a tesiórán (te vagy a kapus!), vigyázni Kendére otthon, este pedig pingpong a faterral a parkban. Szerezd meg mind a 12 csillagot!',
 }
 
 export const PATRIK_LEVELS: LevelInfo[] = [
