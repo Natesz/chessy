@@ -269,3 +269,16 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 |-------|------|----------|
 | `iter-07-patch-01-signature.md` | Helyőrző név és aláírás | Név: Enikő; kézírásos aláírás (`FairySignature.vue`): saját rajzolású N félkörös bal szárral, Great Vibes betűtípus, az utolsó „a”-ból esernyőív a nevek fölött, „íródó” animáció |
 | `iter-07-patch-02-decor-skins.md` | A skinek csak színben térnek el; két külön menü; gombok a tábla alatt | Formás skinek (`fairySkinCss.ts`: átívelő szivárvány, hullámos tenger, nyalóka-csempék, mentacukrok, csillagos ég, új Szívecskék); 2 új, teljesen más formájú bábukészlet (Édességbolt, Állatkert); Díszítés + Öltöztető egy menüpontban 4 füllel; gombok a tábla mellett (md+) |
+
+---
+
+## Iteráció 08 – Patrik napja (karácsonyi ajándékjáték)
+
+**Terv:** `docs/plans/iter-08-main-patrik-napja.md`
+**Státusz:** ✅ Kész
+
+### Implementált feature-ök
+- `/patrik-napja` – menü nélküli, sötét arcade oldal, canvas-játék 4 pályával (villamos, kapus, Kende, pingpong)
+- Billentyűzet + érintés (húzás, koppintás, érintőgombok), teljes képernyő
+- Csillagok és pálya-feloldás a böngészőben, „A nap hőse” oklevél
+- Botos teljesíthetőség-ellenőrzés; Playwright e2e teszt

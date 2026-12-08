@@ -1,0 +1,305 @@
+<script setup lang="ts">
+// Patrik napja – a játék kerete: menü, pályaleírás, canvas-ciklus, billentyűzet + érintés, eredmény, oklevél.
+import { PATRIK_GIFT, PATRIK_LEVELS } from '~/utils/patrik/levels'
+import { type GameInput, H, type Level, W } from '~/utils/patrik/types'
+
+type Screen = 'menu' | 'intro' | 'play' | 'result' | 'final'
+const screen = ref<Screen>('menu')
+const current = ref(0)
+const info = computed(() => PATRIK_LEVELS[current.value]!)
+const hasJump = computed(() => ['villamos', 'kapus'].includes(info.value.id))
+
+// csillagok (böngészőben megmarad)
+const STORE = 'patrik:stars'
+const stars = ref<Record<string, number>>({})
+onMounted(() => {
+  try {
+    stars.value = JSON.parse(localStorage.getItem(STORE) ?? '{}')
+  }
+  catch { /* üres */ }
+})
+function saveStars(id: string, s: number) {
+  stars.value = { ...stars.value, [id]: Math.max(stars.value[id] ?? 0, s) }
+  try {
+    localStorage.setItem(STORE, JSON.stringify(stars.value))
+  }
+  catch { /* nem baj */ }
+}
+const total = computed(() => Object.values(stars.value).reduce((a, b) => a + b, 0))
+const allDone = computed(() => PATRIK_LEVELS.every(l => (stars.value[l.id] ?? 0) > 0))
+const unlocked = (i: number) => i === 0 || (stars.value[PATRIK_LEVELS[i - 1]!.id] ?? 0) > 0
+
+// ── játékciklus ──
+const canvas = ref<HTMLCanvasElement | null>(null)
+let level: Level | null = null
+let raf = 0
+let last = 0
+const result = ref({ won: false, stars: 0, summary: '' })
+
+const input: GameInput = { left: false, right: false, up: false, down: false, action: false, pressed: new Set(), pointer: null }
+
+function start(i: number) {
+  current.value = i
+  screen.value = 'intro'
+}
+
+function play() {
+  screen.value = 'play'
+  level = info.value.create()
+  nextTick(() => {
+    last = performance.now()
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(loop)
+  })
+}
+
+function loop(now: number) {
+  const dt = Math.min(0.05, (now - last) / 1000)
+  last = now
+  const ctx = canvas.value?.getContext('2d')
+  if (!level || !ctx) return
+  level.update(dt, input)
+  input.pressed.clear()
+  level.draw(ctx)
+  if (level.state !== 'playing') {
+    const l = level
+    level = null
+    setTimeout(() => {
+      result.value = { won: l.state === 'won', stars: l.stars, summary: l.summary }
+      if (l.state === 'won') saveStars(info.value.id, l.stars)
+      screen.value = 'result'
+    }, 700)
+    return
+  }
+  raf = requestAnimationFrame(loop)
+}
+
+function next() {
+  if (current.value < PATRIK_LEVELS.length - 1) start(current.value + 1)
+  else screen.value = 'final'
+}
+
+// ── billentyűzet ──
+const KEYMAP: Record<string, keyof Omit<GameInput, 'pressed' | 'pointer'>> = {
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'action', Enter: 'action',
+}
+function onKey(e: KeyboardEvent, down: boolean) {
+  const k = KEYMAP[e.code]
+  if (!k || screen.value !== 'play') return
+  e.preventDefault()
+  if (down && !input[k]) input.pressed.add(k)
+  input[k] = down
+}
+const kd = (e: KeyboardEvent) => onKey(e, true)
+const ku = (e: KeyboardEvent) => onKey(e, false)
+onMounted(() => {
+  window.addEventListener('keydown', kd)
+  window.addEventListener('keyup', ku)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', kd)
+  window.removeEventListener('keyup', ku)
+  cancelAnimationFrame(raf)
+})
+
+// ── érintés: vászon (húzás / koppintás) és gombok ──
+function toGame(e: PointerEvent) {
+  const r = canvas.value!.getBoundingClientRect()
+  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }
+}
+function onPointerDown(e: PointerEvent) {
+  canvas.value?.setPointerCapture(e.pointerId)
+  input.pointer = toGame(e)
+  input.pressed.add('action')
+}
+function onPointerMove(e: PointerEvent) {
+  if (input.pointer) input.pointer = toGame(e)
+}
+function onPointerUp() { input.pointer = null }
+
+function btn(k: 'left' | 'right' | 'up' | 'down' | 'action', down: boolean) {
+  if (down && !input[k]) input.pressed.add(k)
+  input[k] = down
+}
+
+const wrap = ref<HTMLElement | null>(null)
+async function fullscreen() {
+  try {
+    await wrap.value?.requestFullscreen()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (window.screen as any).orientation?.lock?.('landscape')
+  }
+  catch { /* nem támogatott – nem baj */ }
+}
+</script>
+
+<template>
+  <div ref="wrap" class="flex w-full flex-col items-center gap-4 bg-slate-950/0">
+    <!-- Fejléc -->
+    <header class="flex w-full items-center justify-between gap-3">
+      <button class="pixel text-left text-sm text-cyan-300 sm:text-lg" @click="screen = 'menu'">
+        {{ PATRIK_GIFT.name.toUpperCase() }} NAPJA
+      </button>
+      <div class="pixel rounded-lg bg-slate-800/80 px-3 py-2 text-xs text-yellow-300">
+        ★ {{ total }} / {{ PATRIK_LEVELS.length * 3 }}
+      </div>
+    </header>
+
+    <!-- Menü -->
+    <section v-if="screen === 'menu'" class="flex w-full flex-col gap-4">
+      <div class="rounded-2xl border border-cyan-500/30 bg-slate-900/80 p-5 shadow-[0_0_30px_rgba(34,211,238,.15)]">
+        <p class="text-base leading-relaxed text-slate-200 sm:text-lg">
+          {{ PATRIK_GIFT.message }}
+        </p>
+        <p class="mt-3 text-right text-sm italic text-cyan-300">
+          – {{ PATRIK_GIFT.from }}
+        </p>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <button
+          v-for="(l, i) in PATRIK_LEVELS"
+          :key="l.id"
+          :disabled="!unlocked(i)"
+          class="group flex items-center gap-4 rounded-2xl border p-4 text-left transition"
+          :class="unlocked(i) ? 'border-indigo-400/40 bg-indigo-900/50 hover:-translate-y-0.5 hover:border-cyan-300' : 'cursor-not-allowed border-slate-700 bg-slate-800/40 opacity-50'"
+          @click="start(i)"
+        >
+          <span class="pixel text-xs text-cyan-300">{{ l.time }}</span>
+          <span class="flex-1 font-bold text-slate-100">{{ unlocked(i) ? l.title : '🔒 ' + l.title }}</span>
+          <span class="pixel text-xs text-yellow-300">{{ '★'.repeat(stars[l.id] ?? 0) }}<span class="text-slate-600">{{ '★'.repeat(3 - (stars[l.id] ?? 0)) }}</span></span>
+        </button>
+      </div>
+      <button
+        v-if="allDone"
+        class="pixel self-center rounded-xl bg-yellow-400 px-5 py-3 text-xs text-slate-900 shadow-lg hover:bg-yellow-300"
+        @click="screen = 'final'"
+      >
+        🏆 OKLEVÉL
+      </button>
+    </section>
+
+    <!-- Pályaleírás -->
+    <section v-else-if="screen === 'intro'" class="flex w-full max-w-2xl flex-col gap-4 rounded-2xl border border-cyan-500/30 bg-slate-900/85 p-6">
+      <p class="pixel text-xs text-cyan-300">
+        {{ info.time }} · {{ current + 1 }}. PÁLYA
+      </p>
+      <h2 class="text-2xl font-extrabold">
+        {{ info.title }}
+      </h2>
+      <p class="text-lg leading-relaxed text-slate-200">
+        {{ info.intro }}
+      </p>
+      <p class="rounded-lg bg-slate-800 px-3 py-2 text-sm text-slate-300">
+        🎮 {{ info.controls }}
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <button class="pixel rounded-xl bg-cyan-400 px-5 py-3 text-xs text-slate-900 hover:bg-cyan-300" @click="play">
+          ▶ START
+        </button>
+        <button class="rounded-xl bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600" @click="screen = 'menu'">
+          Vissza
+        </button>
+      </div>
+    </section>
+
+    <!-- Játék -->
+    <section v-show="screen === 'play'" class="flex w-full flex-col items-center gap-3">
+      <canvas
+        ref="canvas"
+        :width="W"
+        :height="H"
+        class="w-full max-w-[960px] touch-none rounded-xl border-2 border-indigo-500/50 shadow-[0_0_40px_rgba(99,102,241,.35)]"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+      />
+      <!-- érintőgombok -->
+      <div class="flex w-full max-w-[960px] select-none items-center justify-between gap-3">
+        <div class="grid grid-cols-3 gap-1.5">
+          <span />
+          <button class="pad" @pointerdown.prevent="btn('up', true)" @pointerup="btn('up', false)" @pointerleave="btn('up', false)">▲</button>
+          <span />
+          <button class="pad" @pointerdown.prevent="btn('left', true)" @pointerup="btn('left', false)" @pointerleave="btn('left', false)">◀</button>
+          <button class="pad" @pointerdown.prevent="btn('down', true)" @pointerup="btn('down', false)" @pointerleave="btn('down', false)">▼</button>
+          <button class="pad" @pointerdown.prevent="btn('right', true)" @pointerup="btn('right', false)" @pointerleave="btn('right', false)">▶</button>
+        </div>
+        <button class="hidden rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 sm:block" @click="fullscreen">
+          ⛶ Teljes képernyő
+        </button>
+        <button v-if="hasJump" class="pad pad-action" @pointerdown.prevent="btn('action', true)" @pointerup="btn('action', false)" @pointerleave="btn('action', false)">
+          UGRÁS
+        </button>
+      </div>
+    </section>
+
+    <!-- Eredmény -->
+    <section v-if="screen === 'result'" class="flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-6 text-center">
+      <p class="pixel text-lg" :class="result.won ? 'text-green-400' : 'text-red-400'">
+        {{ result.won ? 'PÁLYA TELJESÍTVE!' : 'MAJDNEM!' }}
+      </p>
+      <p v-if="result.won" class="pixel text-3xl text-yellow-300">
+        {{ '★'.repeat(result.stars) }}<span class="text-slate-700">{{ '★'.repeat(3 - result.stars) }}</span>
+      </p>
+      <p v-else class="text-lg font-semibold text-slate-200">
+        {{ info.lostText }}
+      </p>
+      <p class="text-slate-300">
+        {{ result.summary }}
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button class="rounded-xl bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600" @click="play">
+          ↺ Újra
+        </button>
+        <button v-if="result.won" class="pixel rounded-xl bg-cyan-400 px-5 py-3 text-xs text-slate-900 hover:bg-cyan-300" @click="next">
+          {{ current < PATRIK_LEVELS.length - 1 ? 'TOVÁBB ▶' : 'A NAP VÉGE ▶' }}
+        </button>
+        <button class="rounded-xl bg-slate-800 px-4 py-2 font-semibold hover:bg-slate-700" @click="screen = 'menu'">
+          Menü
+        </button>
+      </div>
+    </section>
+
+    <!-- Oklevél -->
+    <section v-if="screen === 'final'" class="flex w-full max-w-2xl flex-col items-center gap-4 rounded-2xl border-4 border-double border-yellow-400 bg-gradient-to-b from-slate-900 to-indigo-950 p-8 text-center">
+      <p class="text-5xl">
+        🏆
+      </p>
+      <p class="pixel text-base text-yellow-300 sm:text-xl">
+        A NAP HŐSE
+      </p>
+      <p class="text-3xl font-extrabold text-white">
+        {{ PATRIK_GIFT.name }}
+      </p>
+      <p class="max-w-md text-slate-300">
+        Elérted a villamost, védtél a kapuban, túlélted a Kende-őrséget, és apát is kihívtad pingpongban. Nem semmi nap volt!
+      </p>
+      <p class="pixel text-sm text-yellow-300">
+        ★ {{ total }} / {{ PATRIK_LEVELS.length * 3 }}
+      </p>
+      <p v-if="total < PATRIK_LEVELS.length * 3" class="text-sm text-slate-400">
+        Minden pályán 3 csillag jár a legjobbaknak – megszerzed mind a {{ PATRIK_LEVELS.length * 3 }}-t?
+      </p>
+      <p class="text-sm italic text-cyan-300">
+        Boldog karácsonyt! – {{ PATRIK_GIFT.from }}
+      </p>
+      <button class="rounded-xl bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600" @click="screen = 'menu'">
+        Menü
+      </button>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.pixel { font-family: 'Press Start 2P', monospace; }
+.pad {
+  display: flex; align-items: center; justify-content: center;
+  width: 3.4rem; height: 3.4rem; border-radius: .9rem;
+  background: rgb(30 41 59 / .9); color: #67e8f9; font-size: 1.2rem;
+  border: 2px solid rgb(99 102 241 / .5); touch-action: none;
+}
+.pad:active { background: rgb(67 56 202); }
+.pad-action { width: 6.5rem; height: 4.2rem; font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #0f172a; background: #22d3ee; }
+.pad-action:active { background: #a5f3fc; }
+</style>
