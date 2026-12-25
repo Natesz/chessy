@@ -326,3 +326,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - `/pistike-es-bob`: háromnapos túlélő játék sivatagban és erdőben (homok, kő, brownie, linzer, víz)
 - Menedék- és kardépítés, külön kaja- és pia-szint, tűzokádó Bob, éjszakai ostrom
 - `LevelInfo.actionLabel`: egyedi felirat az akciógombon
+- patch-01 (`docs/plans/iter-11-patch-01-vas-es-kardok.md`): vas, kő- és vaskard (4 / 2 ütés), nagyobb menedék, 2 darab alapanyag kupaconként

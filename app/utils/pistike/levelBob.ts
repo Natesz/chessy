@@ -3,22 +3,28 @@
 // A figurák mozgása a világ-koordinátákban történik, a kamera Pistikét követi.
 import { clamp, type GameInput, H, type Level, type LevelState, Popup, rng, roundRect, W } from '../patrik/types'
 import { moveDir } from '../eszterday/topdown'
-import { drawBob, drawBrownie, drawCactus, drawLinzer, drawPistike, drawSand, drawShelter, drawStone, drawSword, drawTree, shadow } from './sprites'
+import { drawBob, drawBrownie, drawCactus, drawIron, drawLinzer, drawPistike, drawSand, drawShelter, drawStone, drawSword, drawTree, shadow } from './sprites'
 
 export const WORLD = { w: 1700, h: 950 }
 /** Eddig sivatag, innen erdő. */
 const FOREST_X = 1050
 export const CAMP = { x: 860, y: 480 }
-export const FORGE = { x: 990, y: 560 }
+export const FORGE = { x: 690, y: 625 }
 export const PONDS = [{ x: 330, y: 700, rx: 125, ry: 66 }, { x: 1440, y: 230, rx: 100, ry: 52 }]
-const SWORD_COST = { homok: 2, ko: 3 }
-const STAGE_COST = { homok: 2, ko: 2 }
+interface Cost { homok: number, ko: number, vas: number }
+/** Kőkard: Bobnak 4 ütés; vaskard: 2 ütés. */
+export const STONE_SWORD: Cost = { homok: 2, ko: 3, vas: 0 }
+export const IRON_SWORD: Cost = { homok: 2, ko: 2, vas: 2 }
+/** Egy szint ára; öt szinttel összesen 10 homok, 10 kő, 5 vas. */
+export const STAGE_COST: Cost = { homok: 2, ko: 2, vas: 1 }
+const STAGES = 5
+/** Egy kupacból ennyi alapanyag jár. */
+const PICK = 2
+const BOB_HP = 4
 const SPEED = 215
 const MAX_HP = 3
 
 export interface BobSettings {
-  /** ennyi szintből áll a menedék */
-  stages: number
   /** nappal hossza (mp) */
   day: number
   bobSpeed: number
@@ -29,7 +35,7 @@ export interface BobSettings {
   water: number
 }
 
-type ItemKind = 'homok' | 'ko' | 'brownie' | 'linzer'
+type ItemKind = 'homok' | 'ko' | 'vas' | 'brownie' | 'linzer'
 interface Item { kind: ItemKind, x: number, y: number, gone: number }
 interface Solid { x: number, y: number, s: number, tree: boolean }
 
@@ -54,8 +60,11 @@ export class BobLevel implements Level {
   private water = 100
   private homok = 0
   private ko = 0
+  private vas = 0
   private eaten = 0
-  private sword = false
+  private gain = { text: '', t: 0 }
+  /** 0 = nincs, 1 = kőkard, 2 = vaskard */
+  private sword: 0 | 1 | 2 = 0
   private swing = 0
   // tábor
   private built = 0
@@ -63,7 +72,7 @@ export class BobLevel implements Level {
   private siege = 0
   private bonus = 0
   // Bob
-  private bob = { x: -200, y: 300, face: 1, lift: 0, mode: 'away' as 'away' | 'land' | 'hunt' | 'leave', wait: 20, hunt: 0, dizzy: 0, aim: 0, windup: 0, fire: 0, cool: 1 }
+  private bob = { x: -200, y: 300, face: 1, lift: 0, hp: BOB_HP, mode: 'away' as 'away' | 'land' | 'hunt' | 'leave', wait: 20, hunt: 0, dizzy: 0, aim: 0, windup: 0, fire: 0, cool: 1 }
   private items: Item[] = []
   private solids: Solid[] = []
   private dots: { x: number, y: number, s: number }[] = []
@@ -78,6 +87,8 @@ export class BobLevel implements Level {
     add('homok', 9, 60, FOREST_X - 60)
     add('ko', 6, 60, FOREST_X - 60)
     add('ko', 4, FOREST_X + 30, WORLD.w - 60)
+    add('vas', 3, 60, 640)
+    add('vas', 3, FOREST_X + 200, WORLD.w - 60)
     add('brownie', 4, FOREST_X + 30, WORLD.w - 60)
     add('linzer', 4, FOREST_X + 30, WORLD.w - 60)
     add('linzer', 1, 80, 700)
@@ -93,18 +104,19 @@ export class BobLevel implements Level {
       const q = p
       const wet = PONDS.some(o => ((q.x - o.x) / (o.rx + 45)) ** 2 + ((q.y - o.y) / (o.ry + 45)) ** 2 < 1)
       const near = [...this.items, ...this.solids].some(o => Math.hypot(o.x - q.x, o.y - q.y) < gap)
-      if (!wet && !near && Math.hypot(q.x - CAMP.x, q.y - CAMP.y) > 150 && Math.hypot(q.x - FORGE.x, q.y - FORGE.y) > 90) return p
+      if (!wet && !near && Math.hypot(q.x - CAMP.x, q.y - CAMP.y) > 175 && Math.hypot(q.x - FORGE.x, q.y - FORGE.y) > 130) return p
     }
     return p
   }
 
   private get night() { return this.clock >= this.cfg.day }
-  private get ready() { return this.built >= this.cfg.stages }
-  private get inside() { return this.ready && Math.abs(this.px - CAMP.x) < 44 && Math.abs(this.py - CAMP.y) < 26 }
+  private get ready() { return this.built >= STAGES }
+  private get inside() { return this.ready && Math.abs(this.px - CAMP.x) < 66 && Math.abs(this.py - CAMP.y) < 32 }
 
   update(dt: number, inp: GameInput) {
     this.t += dt
     this.popup.update(dt)
+    this.gain.t = Math.max(0, this.gain.t - dt)
     if (this.state !== 'playing') return
     this.safe = Math.max(0, this.safe - dt)
     this.swing = Math.max(0, this.swing - dt * 3.4)
@@ -156,8 +168,10 @@ export class BobLevel implements Level {
       }
       if (Math.hypot(it.x - this.px, it.y - this.py) > 30) continue
       it.gone = 14
-      if (it.kind === 'homok') this.homok++
-      else if (it.kind === 'ko') this.ko++
+      if (it.kind === 'homok' || it.kind === 'ko' || it.kind === 'vas') {
+        this[it.kind] += PICK
+        this.gain = { text: `+${PICK} ${{ homok: 'HOMOK', ko: 'KŐ', vas: 'VAS' }[it.kind]}`, t: 0.9 }
+      }
       else {
         this.food = Math.min(100, this.food + 34)
         this.eaten++
@@ -169,21 +183,29 @@ export class BobLevel implements Level {
   private build(dt: number) {
     this.buildWait = Math.max(0, this.buildWait - dt)
     if (this.buildWait > 0) return
-    const pay = (c: { homok: number, ko: number }) => {
-      if (this.homok < c.homok || this.ko < c.ko) return false
+    const pay = (c: Cost) => {
+      if (this.homok < c.homok || this.ko < c.ko || this.vas < c.vas) return false
       this.homok -= c.homok
       this.ko -= c.ko
+      this.vas -= c.vas
       this.buildWait = 0.55
       return true
     }
-    if (!this.ready && Math.hypot(this.px - CAMP.x, (this.py - CAMP.y) * 1.3) < 88 && pay(STAGE_COST)) {
+    if (!this.ready && Math.hypot(this.px - CAMP.x, (this.py - CAMP.y) * 1.3) < 112 && pay(STAGE_COST)) {
       this.built++
       if (this.ready) this.bonus = Math.max(0, Math.round((this.cfg.day - this.clock) * 4))
-      this.popup.show(this.ready ? 'KÉSZ A MENEDÉK!' : `MENEDÉK: ${this.built}/${this.cfg.stages}`, '#86efac', 1)
+      this.popup.show(this.ready ? 'KÉSZ A MENEDÉK!' : `MENEDÉK: ${this.built}/${STAGES}`, '#86efac', 1)
     }
-    else if (!this.sword && Math.hypot(this.px - FORGE.x, this.py - FORGE.y) < 48 && pay(SWORD_COST)) {
-      this.sword = true
-      this.popup.show('KÉSZ A HOMOKKŐ KARD!', '#fde047', 1.2)
+    else if (this.sword < 2 && Math.hypot(this.px - FORGE.x, this.py - FORGE.y) < 48) {
+      // ha van elég vas, rögtön vaskard készül; a kőkardot később le lehet cserélni
+      if (pay(IRON_SWORD)) {
+        this.sword = 2
+        this.popup.show('KÉSZ A VASKARD!', '#fde047', 1.2)
+      }
+      else if (!this.sword && pay(STONE_SWORD)) {
+        this.sword = 1
+        this.popup.show('KÉSZ A KŐKARD!', '#fde047', 1.2)
+      }
     }
   }
 
@@ -204,7 +226,7 @@ export class BobLevel implements Level {
     const dist = Math.hypot(dx, dy)
     b.dizzy = Math.max(0, b.dizzy - dt)
     // suhintani bármikor lehet
-    const struck = this.sword && inp.pressed.has('action') && this.swing <= 0
+    const struck = this.sword > 0 && inp.pressed.has('action') && this.swing <= 0
     if (struck) this.swing = 1
 
     if (b.mode === 'away') {
@@ -214,6 +236,7 @@ export class BobLevel implements Level {
         b.x = clamp(this.px + (this.px > WORLD.w / 2 ? -1 : 1) * 620, 40, WORLD.w - 40)
         b.y = clamp(this.py - 60, 170, WORLD.h - 40)
         b.lift = 420
+        b.hp = BOB_HP
         b.mode = 'land'
         this.popup.show('VIGYÁZZ, JÖN BOB!', '#fca5a5', 1.2)
       }
@@ -239,11 +262,17 @@ export class BobLevel implements Level {
       return
     }
 
-    // eltalálta a kard: Bob elszédül és elrepül
-    if (struck && dist < 105) {
-      this.popup.show('TALÁLT! BOB ELREPÜL!', '#86efac', 1)
-      this.scare()
-      return
+    // eltalálta a kard: Bob hátralép; ha elfogyott az ereje, elszédül és elrepül
+    if (struck && dist < 115) {
+      b.hp -= this.sword
+      b.dizzy = 0.35
+      if (b.hp <= 0) {
+        this.popup.show('LEGYŐZTED! BOB ELREPÜL!', '#86efac', 1)
+        this.scare()
+        return
+      }
+      b.x = clamp(b.x - dx / (dist || 1) * 34, 40, WORLD.w - 40)
+      b.y = clamp(b.y - dy / (dist || 1) * 34, 170, WORLD.h - 20)
     }
 
     if (b.fire > 0) {
@@ -271,9 +300,9 @@ export class BobLevel implements Level {
       b.cool = 1.9
       return
     }
-    const keep = this.ready ? 125 : 70
+    const keep = this.ready ? 150 : 70
     const toCamp = Math.hypot(b.x - CAMP.x, b.y - CAMP.y)
-    if (dist > keep && !(this.inside && toCamp < 150)) {
+    if (dist > keep && !(this.inside && toCamp < 185)) {
       const v = this.cfg.bobSpeed * (this.night ? 1.15 : 1) * dt
       b.x += dx / dist * v
       b.y += dy / dist * v
@@ -312,8 +341,8 @@ export class BobLevel implements Level {
   private win() {
     this.state = 'won'
     this.stars = 1 + (this.sword ? 1 : 0) + (this.hp >= 2 ? 1 : 0)
-    this.score = 300 + this.hp * 100 + (this.sword ? 100 : 0) + Math.min(this.eaten, 10) * 15 + this.bonus
-    this.summary = `Szívek: ${this.hp}/3 · ${this.sword ? 'kard megvan' : 'kard nélkül'} · ${this.eaten} süti megéve`
+    this.score = 300 + this.hp * 100 + this.sword * 60 + Math.min(this.eaten, 10) * 15 + this.bonus
+    this.summary = `Szívek: ${this.hp}/3 · ${['kard nélkül', 'kőkard', 'vaskard'][this.sword]} · ${this.eaten} süti megéve`
     this.popup.show('BOB FELADTA!', '#86efac', 2)
   }
 
@@ -339,9 +368,9 @@ export class BobLevel implements Level {
       else drawCactus(ctx, o.x, o.y, o.s)
       ctx.globalAlpha = 1
     } })
-    const DRAW = { homok: drawSand, ko: drawStone, brownie: drawBrownie, linzer: drawLinzer }
+    const DRAW = { homok: drawSand, ko: drawStone, vas: drawIron, brownie: drawBrownie, linzer: drawLinzer }
     for (const it of this.items) if (it.gone <= 0 && seen(it.x, it.y)) layer.push({ y: it.y, d: () => DRAW[it.kind](ctx, it.x, it.y) })
-    layer.push({ y: this.inside ? CAMP.y - 40 : CAMP.y, d: () => drawShelter(ctx, CAMP.x, CAMP.y, this.built, this.cfg.stages) })
+    layer.push({ y: this.inside ? CAMP.y - 50 : CAMP.y, d: () => drawShelter(ctx, CAMP.x, CAMP.y, this.built, STAGES) })
     layer.push({ y: FORGE.y, d: () => this.drawForge(ctx) })
     layer.push({ y: this.py, d: () => {
       if (this.safe > 0 && Math.floor(this.t * 12) % 2) return
@@ -354,7 +383,19 @@ export class BobLevel implements Level {
       }) })
     }
     layer.sort((p, q) => p.y - q.y).forEach(l => l.d())
-    if (b.windup > 0) this.drawText(ctx, '!', b.x, b.y - 165, '#fde047', 26)
+    if (b.mode === 'hunt') {
+      // Bob ereje: négy pötty
+      for (let i = 0; i < BOB_HP; i++) {
+        ctx.fillStyle = i < b.hp ? '#ef4444' : '#334155'
+        ctx.strokeStyle = '#0b1026'
+        ctx.lineWidth = 2
+        roundRect(ctx, b.x - 34 + i * 17, b.y - 164, 14, 8, 3)
+        ctx.fill()
+        ctx.stroke()
+      }
+    }
+    if (this.gain.t > 0) this.drawText(ctx, this.gain.text, this.px, this.py - 78 - (0.9 - this.gain.t) * 26, '#fde68a', 12)
+    if (b.windup > 0) this.drawText(ctx, '!', b.x, b.y - 172, '#fde047', 26)
     ctx.restore()
 
     const dark = clamp((this.clock - this.cfg.day + 18) / 18, 0, 1) * 0.42
@@ -424,9 +465,9 @@ export class BobLevel implements Level {
     ctx.fill()
     ctx.fillRect(FORGE.x - 22, FORGE.y - 12, 7, 13)
     ctx.fillRect(FORGE.x + 15, FORGE.y - 12, 7, 13)
-    if (!this.sword) {
+    if (this.sword < 2) {
       ctx.globalAlpha = 0.65
-      drawSword(ctx, FORGE.x + 18, FORGE.y - 30, -1.57, 0.95)
+      drawSword(ctx, FORGE.x + 18, FORGE.y - 30, -1.57, 0.95, true)
       ctx.globalAlpha = 1
     }
   }
@@ -463,9 +504,10 @@ export class BobLevel implements Level {
 
   /** Táblák a tábornál: mi kell az építéshez. */
   private drawSigns(ctx: CanvasRenderingContext2D) {
-    if (!this.ready) this.drawText(ctx, `MENEDÉK ${this.built}/${this.cfg.stages}: 2 HOMOK + 2 KŐ`, CAMP.x, CAMP.y + 46, '#fff', 10)
-    else if (!this.inside) this.drawText(ctx, 'BÚJJ BE!', CAMP.x, CAMP.y + 46 + Math.sin(this.t * 5) * 3, '#86efac', 13)
-    if (!this.sword) this.drawText(ctx, 'KARD: 2 HOMOK + 3 KŐ', FORGE.x + 10, FORGE.y + 24, '#fff', 10)
+    if (!this.ready) this.drawText(ctx, `MENEDÉK ${this.built}/${STAGES}: 2 HOMOK + 2 KŐ + 1 VAS`, CAMP.x, CAMP.y + 52, '#fff', 10)
+    else if (!this.inside) this.drawText(ctx, 'BÚJJ BE!', CAMP.x, CAMP.y + 54 + Math.sin(this.t * 5) * 3, '#86efac', 13)
+    if (!this.sword) this.drawText(ctx, 'KŐKARD: 2 HOMOK + 3 KŐ', FORGE.x + 10, FORGE.y + 24, '#fff', 10)
+    if (this.sword < 2) this.drawText(ctx, 'VASKARD: 2 HOMOK + 2 KŐ + 2 VAS', FORGE.x + 10, FORGE.y + (this.sword ? 24 : 42), '#bfdbfe', 10)
     PONDS.forEach(o => this.drawText(ctx, 'VÍZ', o.x, o.y + 5, '#e0f2fe', 12))
   }
 
@@ -490,20 +532,22 @@ export class BobLevel implements Level {
     bar(40, 'PIA', this.water, '#38bdf8')
 
     ctx.fillStyle = 'rgba(11,16,38,.78)'
-    roundRect(ctx, 246, 10, 200, 40, 8)
+    roundRect(ctx, 246, 10, 290, 40, 8)
     ctx.fill()
     ctx.save()
     ctx.translate(268, 41)
     ctx.scale(0.8, 0.8)
     drawSand(ctx, 0, 0)
-    drawStone(ctx, 90, 0)
+    drawStone(ctx, 95, 0)
+    drawIron(ctx, 190, 0)
     ctx.restore()
-    if (this.sword) drawSword(ctx, 420, 40, 0.5, 0.7)
+    if (this.sword) drawSword(ctx, 505, 40, 0.5, 0.7, this.sword === 2)
     ctx.font = '14px "Press Start 2P", monospace'
     ctx.fillStyle = '#f1f5f9'
     ctx.textAlign = 'left'
     ctx.fillText(String(this.homok), 290, 39)
-    ctx.fillText(String(this.ko), 360, 39)
+    ctx.fillText(String(this.ko), 364, 39)
+    ctx.fillText(String(this.vas), 440, 39)
 
     ctx.fillStyle = 'rgba(11,16,38,.78)'
     roundRect(ctx, W - 250, 10, 240, 40, 8)

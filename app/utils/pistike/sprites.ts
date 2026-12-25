@@ -28,14 +28,14 @@ function line(ctx: Ctx, pts: [number, number][], color: string, w: number) {
 
 export const shadow = (ctx: Ctx, x: number, y: number, rx: number) => oval(ctx, x, y, rx, rx * 0.32, 'rgba(0,0,0,.22)')
 
-/** Homokkő kard, a markolat a (0,0) pontban, felfelé áll. */
-export function drawSword(ctx: Ctx, x: number, y: number, rot: number, s = 1) {
+/** Kard (kő vagy vas), a markolat a (0,0) pontban, felfelé áll. */
+export function drawSword(ctx: Ctx, x: number, y: number, rot: number, s = 1, iron = false) {
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(rot)
   ctx.scale(s, s)
-  ctx.fillStyle = '#9ca3af'
-  ctx.strokeStyle = '#4b5563'
+  ctx.fillStyle = iron ? '#e8f1ff' : '#9a8f80'
+  ctx.strokeStyle = iron ? '#3b6fb5' : '#5b5145'
   ctx.lineWidth = 1.5
   ctx.beginPath()
   ctx.moveTo(-4, -7)
@@ -53,7 +53,7 @@ export function drawSword(ctx: Ctx, x: number, y: number, rot: number, s = 1) {
 }
 
 /** Pistike: 7 éves, alacsony, szőkésbarna hajú fiú. `swing` 0–1: a kardcsapás állása. */
-export function drawPistike(ctx: Ctx, x: number, y: number, face: number, t: number, moving: boolean, sword: boolean, swing: number) {
+export function drawPistike(ctx: Ctx, x: number, y: number, face: number, t: number, moving: boolean, sword: 0 | 1 | 2, swing: number) {
   shadow(ctx, x, y, 16)
   ctx.save()
   ctx.translate(x, y - (moving ? Math.abs(Math.sin(t * 12)) * 2.5 : 0))
@@ -78,7 +78,7 @@ export function drawPistike(ctx: Ctx, x: number, y: number, face: number, t: num
   const a = swing > 0 ? -1.3 + (1 - swing) * 2.9 : 0.5
   const hx = 9 + Math.sin(a + 0.9) * 11
   const hy = -28 - Math.cos(a + 0.9) * 9
-  if (sword) drawSword(ctx, hx, hy, a, swing > 0 ? 1.15 : 0.8)
+  if (sword) drawSword(ctx, hx, hy, a, swing > 0 ? 1.15 : 0.8, sword === 2)
   line(ctx, [[8, -29], [hx, hy]], SKIN, 5)
   // nagy gyerekfej
   oval(ctx, 0, -46, 15, 14.5, SKIN)
@@ -256,6 +256,27 @@ export function drawStone(ctx: Ctx, x: number, y: number) {
   line(ctx, [[x - 8, y - 12], [x - 1, y - 16]], '#cbd5e1', 3)
 }
 
+/** Vasérc: sötét kő, fényes kékes-fehér rögökkel. */
+export function drawIron(ctx: Ctx, x: number, y: number) {
+  shadow(ctx, x, y, 18)
+  ctx.fillStyle = '#4a4f5e'
+  ctx.strokeStyle = '#22252e'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(x - 18, y)
+  ctx.lineTo(x - 12, y - 18)
+  ctx.lineTo(x + 3, y - 25)
+  ctx.lineTo(x + 15, y - 13)
+  ctx.lineTo(x + 18, y)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  for (const [dx, dy, r] of [[-7, -8, 4], [2, -17, 3.6], [8, -7, 4.4]] as const) {
+    oval(ctx, x + dx, y + dy, r, r * 0.85, '#a9c8f0')
+    oval(ctx, x + dx - 1, y + dy - 1, r * 0.4, r * 0.4, '#ffffff')
+  }
+}
+
 export function drawBrownie(ctx: Ctx, x: number, y: number) {
   shadow(ctx, x, y, 15)
   ctx.fillStyle = '#3f1f0f'
@@ -280,6 +301,7 @@ export function drawShelter(ctx: Ctx, x: number, y: number, done: number, need: 
   const p = done / need
   ctx.save()
   ctx.translate(x, y)
+  ctx.scale(1.45, 1.35)
   oval(ctx, 0, 4, 66, 22, 'rgba(120,83,35,.35)')
   ctx.strokeStyle = '#8a6a35'
   ctx.lineWidth = 2
