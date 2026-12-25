@@ -2,12 +2,17 @@
 import type { DayGift, LevelInfo, Rival } from '../patrik/types'
 import { BobLevel, type BobSettings } from './levelBob'
 import { RideLevel } from './levelRide'
+import { CartLevel } from './levelCart'
+import { CatchLevel } from './levelCatch'
+import { SneakLevel } from './levelSneak'
+import { TowerLevel } from './levelTower'
+import { VolcanoLevel } from './levelVolcano'
 
 export const PITYU_GIFT: DayGift = {
   name: 'Pityu',
   title: 'PITYU ÉS BOB',
   heroTitle: 'A DINÓK HŐSE',
-  finalText: 'Három éjszakát túléltél, menedéket építettél, összebarátkoztál Bobbal, és a hátáról még a T-Rexet is legyőzted. Ügyes vagy!',
+  finalText: 'Három éjszakát túléltél, menedéket építettél, összebarátkoztál Bobbal, legyőzted a T-Rexet, megmentetted a dínótojásokat, és a kitörő vulkánról is megmenekültél. Ügyes vagy!',
   from: 'Attila',
   signature: 'Nagy Attila',
   message: 'Szia, Pityu! Bob, a dínó felnőtt: szárnya van, és tüzet okád! Építs menedéket, készíts kardot, és közben egyél sok browniet és linzert. Inni se felejts el! Ha kitartasz, a végén Bob hátán repülhetsz.',
@@ -64,10 +69,57 @@ export const PITYU_LEVELS: LevelInfo[] = [
     buttons: [{ label: 'TŰZ', code: 'KeyQ' }],
     create: () => new RideLevel(),
   },
+  {
+    id: 'csille',
+    time: '5. nap',
+    title: 'Csille a bányában',
+    intro: 'Száguldj a csillével a gyémántbányában! Ugord át a szakadékokat és a sziklákat, de ha denevér lóg a plafonról, akkor ne ugorj! Szedd össze a gyémántokat.',
+    controls: 'Ugrás: Space, fel nyíl vagy koppintás / UGRÁS',
+    lostText: 'A csille kisiklott, de már meg is javítottuk!',
+    jump: true,
+    create: () => new CartLevel(),
+  },
+  {
+    id: 'suti',
+    time: '6. nap',
+    title: 'Hull a sütemény!',
+    intro: 'Bob kirabolta a cukrászdát, de lyukas a zsákja! Kapd el a kosaraddal a browniet, a linzert és a húst. A kaktuszt és a követ kerüld el!',
+    controls: 'Mozgás: balra-jobbra nyíl vagy húzás az ujjaddal',
+    lostText: 'Bob éhes maradt. Töltsétek meg újra a kosarat!',
+    create: () => new CatchLevel(),
+  },
+  {
+    id: 'tojas',
+    time: '7. nap',
+    title: 'Csitt, alszik a T-Rex!',
+    intro: 'A T-Rex elvitte Bob három tojását! Lopakodj oda, és hozd vissza őket egyesével. Ha a T-Rex kinyitja a szemét, állj meg, és meg se moccanj! A száraz ágra ne lépj rá, mert megreccsen.',
+    controls: 'Mozgás: nyilak vagy húzás az ujjaddal · Megállás: engedd el',
+    lostText: 'A T-Rex észrevett! Lopakodj óvatosabban!',
+    create: () => new SneakLevel(),
+  },
+  {
+    id: 'torony',
+    time: '8. nap',
+    title: 'Toronyépítés',
+    intro: 'Kell egy magas őrtorony a kis dínóknak! Akkor engedd el a követ, amikor pont a torony fölött van. Ami lelóg, az letörik.',
+    controls: 'Elengedés: Space vagy koppintás / DOBD!',
+    lostText: 'Ledőlt a torony. Építs egy újat!',
+    actionLabel: 'DOBD!',
+    create: () => new TowerLevel(),
+  },
+  {
+    id: 'vulkan',
+    time: '9. nap',
+    title: 'Kitör a vulkán!',
+    intro: 'Emelkedik a láva! Pityu magától ugrál, te csak irányítsd a sziklákra. A repedezett szikla eltörik alattad. Fent Bob vár a kicsinyeivel!',
+    controls: 'Irányítás: balra-jobbra nyíl vagy húzás az ujjaddal',
+    lostText: 'Forró volt a láva! Próbáld újra!',
+    create: () => new VolcanoLevel(),
+  },
 ]
 
 export const PITYU_RIVALS: Rival[] = [
-  { name: 'Bob', score: 3000, note: 'csalt, ő tüzet is tud fújni' },
-  { name: 'Attila', score: 2500, note: '' },
+  { name: 'Bob', score: 6500, note: 'csalt, ő tüzet is tud fújni' },
+  { name: 'Attila', score: 5200, note: '' },
   { name: 'Egy kaktusz', score: 300, note: 'csak állt' },
 ]

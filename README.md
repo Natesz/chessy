@@ -35,7 +35,7 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 
 - **Túlélő játék egy 7 éves kisfiúnak**: homokból, kőből, fából, vasból és gyémántból menedéket és kardot kell építeni Bob, a tűzokádó dínó ellen
 - Közben enni (brownie, linzer, hús) és inni is kell, mert a kaja- és a pia-energia külön fogy
-- **3 nap**, egyre nehezebb, a végén pedig Bob hátáról lehet nyilazni a dinókra; csillagok, oklevél és ranglista, mint a többi ajándékjátéknál
+- **3 nap**, egyre nehezebb, utána Bob hátáról lehet nyilazni a dinókra, és jön még **öt különböző pálya** (csille, sütielkapás, lopakodás, toronyépítés, vulkán); csillagok, oklevél és ranglista, mint a többi ajándékjátéknál
 
 ---
 

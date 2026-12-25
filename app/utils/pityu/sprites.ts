@@ -495,3 +495,57 @@ export function drawPtero(ctx: Ctx, x: number, y: number, t: number) {
   oval(ctx, -26, -8, 2.2, 2.4, '#111827')
   ctx.restore()
 }
+
+// ── az 5–9. pálya figurái ──
+export function drawBabyBob(ctx: Ctx, x: number, y: number, face: number, t: number, s = 0.36) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(s, s)
+  drawBob(ctx, 0, 0, face, t, { lift: Math.abs(Math.sin(t * 5)) * 22, mouth: 0.3, walking: false, dizzy: false })
+  ctx.restore()
+}
+
+export function drawEgg(ctx: Ctx, x: number, y: number, s = 1) {
+  oval(ctx, x, y - 13 * s, 10 * s, 13 * s, '#f5efd6')
+  for (const [dx, dy, r] of [[-3, -17, 2.6], [4, -11, 3], [-4, -7, 2.2]] as const) oval(ctx, x + dx * s, y + dy * s, r * s, r * s, '#4caf50')
+}
+
+export function drawBat(ctx: Ctx, x: number, y: number, t: number) {
+  const f = Math.sin(t * 12) * 10
+  ctx.fillStyle = '#7c5cbf'
+  for (const k of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(x, y - 4)
+    ctx.quadraticCurveTo(x + k * 16, y - 18 - f, x + k * 34, y - 4 - f)
+    ctx.quadraticCurveTo(x + k * 18, y + 2, x, y + 8)
+    ctx.fill()
+  }
+  oval(ctx, x, y, 10, 11, '#5b3f9c')
+  oval(ctx, x - 4, y - 3, 2.4, 2.8, '#fde047')
+  oval(ctx, x + 4, y - 3, 2.4, 2.8, '#fde047')
+}
+
+/** Csille, benne Pityu; (x, y) a kerekek alja. */
+export function drawCart(ctx: Ctx, x: number, y: number, t: number, rot: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rot)
+  drawPityu(ctx, -2, -16, 1, t, false, 0, 0)
+  ctx.fillStyle = '#6b7280'
+  ctx.strokeStyle = '#374151'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(-36, -42)
+  ctx.lineTo(36, -42)
+  ctx.lineTo(27, -10)
+  ctx.lineTo(-27, -10)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  line(ctx, [[-38, -42], [38, -42]], '#9ca3af', 5)
+  for (const k of [-17, 17]) {
+    oval(ctx, k, -8, 9, 9, '#1f2937')
+    line(ctx, [[k - Math.cos(t * 14) * 6, -8 - Math.sin(t * 14) * 6], [k + Math.cos(t * 14) * 6, -8 + Math.sin(t * 14) * 6]], '#9ca3af', 2)
+  }
+  ctx.restore()
+}

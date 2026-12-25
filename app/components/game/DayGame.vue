@@ -117,6 +117,13 @@ function loop(now: number) {
   raf = requestAnimationFrame(loop)
 }
 
+/** Kilépés a menübe: a futó pálya leáll. */
+function quit() {
+  level = null
+  cancelAnimationFrame(raf)
+  screen.value = 'menu'
+}
+
 // DOM-os pálya (pl. logikai feladvány) eredménye
 const domKey = ref(0)
 function finishDom(r: DomResult) {
@@ -198,7 +205,7 @@ async function fullscreen() {
   <div ref="wrap" class="flex w-full flex-col items-center gap-4 bg-slate-950/0" :class="{ 'theme-rose': isRose }">
     <!-- Fejléc -->
     <header class="flex w-full items-center justify-between gap-3">
-      <button class="pixel text-left text-sm text-cyan-300 sm:text-lg" @click="screen = 'menu'">
+      <button class="pixel text-left text-sm text-cyan-300 sm:text-lg" @click="quit">
         <span v-if="isRose">✿ </span>{{ PATRIK_GIFT.title }}<span v-if="isRose"> ♡</span>
       </button>
       <div class="pixel rounded-lg bg-slate-800/80 px-3 py-2 text-xs text-yellow-300">
@@ -293,7 +300,7 @@ async function fullscreen() {
       <GameLogicHouses :key="domKey" @done="finishDom" />
     </section>
 
-    <section v-show="screen === 'play' && !info.dom" class="flex w-full flex-col items-center gap-3">
+    <section v-show="screen === 'play' && !info.dom" class="play-area flex w-full flex-col items-center gap-3">
       <canvas
         ref="canvas"
         :width="W"
@@ -304,26 +311,31 @@ async function fullscreen() {
         @pointerup="onPointerUp"
         @pointercancel="onPointerUp"
       />
-      <!-- érintőgombok -->
-      <div class="flex w-full max-w-[960px] select-none items-center justify-between gap-3">
+      <!-- érintőgombok; fektetett telefonon a játék fölött, két oldalt vannak -->
+      <div class="pads flex w-full max-w-[960px] select-none items-center justify-between gap-3">
         <div class="grid grid-cols-3 gap-1.5">
           <span />
-          <button class="pad" @pointerdown.prevent="btn('up', true)" @pointerup="btn('up', false)" @pointerleave="btn('up', false)">▲</button>
+          <button class="pad" aria-label="Fel" @pointerdown.prevent="btn('up', true)" @pointerup="btn('up', false)" @pointerleave="btn('up', false)">▲</button>
           <span />
-          <button class="pad" @pointerdown.prevent="btn('left', true)" @pointerup="btn('left', false)" @pointerleave="btn('left', false)">◀</button>
-          <button class="pad" @pointerdown.prevent="btn('down', true)" @pointerup="btn('down', false)" @pointerleave="btn('down', false)">▼</button>
-          <button class="pad" @pointerdown.prevent="btn('right', true)" @pointerup="btn('right', false)" @pointerleave="btn('right', false)">▶</button>
+          <button class="pad" aria-label="Balra" @pointerdown.prevent="btn('left', true)" @pointerup="btn('left', false)" @pointerleave="btn('left', false)">◀</button>
+          <button class="pad" aria-label="Le" @pointerdown.prevent="btn('down', true)" @pointerup="btn('down', false)" @pointerleave="btn('down', false)">▼</button>
+          <button class="pad" aria-label="Jobbra" @pointerdown.prevent="btn('right', true)" @pointerup="btn('right', false)" @pointerleave="btn('right', false)">▶</button>
         </div>
-        <button class="hidden rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 sm:block" @click="fullscreen">
+        <button class="pads-full hidden rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 sm:block" @click="fullscreen">
           ⛶ Teljes képernyő
         </button>
-        <button v-for="b in info.buttons ?? []" :key="b.code" class="pad pad-action" @pointerdown.prevent="input.codes.add(b.code)">
-          {{ b.label }}
-        </button>
-        <button v-if="actionLabel" class="pad pad-action" @pointerdown.prevent="btn('action', true)" @pointerup="btn('action', false)" @pointerleave="btn('action', false)">
-          {{ actionLabel }}
-        </button>
+        <div class="pads-actions flex flex-col gap-2 sm:flex-row sm:gap-3">
+          <button v-for="b in info.buttons ?? []" :key="b.code" class="pad pad-action" @pointerdown.prevent="input.codes.add(b.code)">
+            {{ b.label }}
+          </button>
+          <button v-if="actionLabel" class="pad pad-action" @pointerdown.prevent="btn('action', true)" @pointerup="btn('action', false)" @pointerleave="btn('action', false)">
+            {{ actionLabel }}
+          </button>
+        </div>
       </div>
+      <button class="pads-exit hidden" aria-label="Kilépés a menübe" @click="quit">
+        ✕
+      </button>
     </section>
 
     <!-- Eredmény -->
@@ -440,4 +452,25 @@ async function fullscreen() {
 .pad:active { background: rgb(67 56 202); }
 .pad-action { width: 6.5rem; height: 4.2rem; font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #0f172a; background: #22d3ee; }
 .pad-action:active { background: #a5f3fc; }
+.pads { -webkit-touch-callout: none; -webkit-user-select: none; }
+/* Fektetett telefon: a játék kitölti a képernyőt, a gombok áttetszően rajta vannak */
+@media (orientation: landscape) and (max-height: 540px) {
+  .play-area {
+    position: fixed; inset: 0; z-index: 50; height: 100vh; height: 100dvh;
+    justify-content: center; background: #020617; touch-action: none; overscroll-behavior: none;
+  }
+  .game-canvas { width: min(100vw, 177.78vh); width: min(100vw, 177.78dvh); border: 0; border-radius: 0; }
+  .pads {
+    position: absolute; inset: auto 0 0 0; max-width: none; align-items: flex-end; pointer-events: none;
+    padding: 0 max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  }
+  .pads .pad { pointer-events: auto; opacity: .72; width: 3.2rem; height: 3.2rem; }
+  .pads .pad-action { width: 5.6rem; height: 3.6rem; }
+  .pads-actions { flex-direction: column; gap: .5rem; }
+  .pads-full { display: none; }
+  .pads-exit {
+    display: block; position: absolute; top: 24%; left: max(8px, env(safe-area-inset-left));
+    width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: rgb(15 23 42 / .7); color: #e2e8f0; font-size: 1.1rem;
+  }
+}
 </style>
