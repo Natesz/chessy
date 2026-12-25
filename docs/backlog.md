@@ -314,3 +314,15 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - Patrik: Kende menekül és a végén nagyon gyors, elkapás után Patrik is visszakerül; hosszabb ideig látható feliratok
 - patch-01 (`docs/plans/iter-10-patch-01.md`): rózsaszínes Eszter-menü, kézírásos aláírás mindhárom oldalon, Kende-szünet Patriknak is
 - iter-07 patch-03 (`docs/plans/iter-07-patch-03.md`): Jégvarázs- és Karácsony-figurák saját formával, gombsorrend, „Szeretettel”
+
+---
+
+## Iteráció 11 – Pistike és Bob
+
+**Terv:** `docs/plans/iter-11-main-pistike-es-bob.md`
+**Státusz:** ✅ Kész
+
+### Implementált feature-ök
+- `/pistike-es-bob`: háromnapos túlélő játék sivatagban és erdőben (homok, kő, brownie, linzer, víz)
+- Menedék- és kardépítés, külön kaja- és pia-szint, tűzokádó Bob, éjszakai ostrom
+- `LevelInfo.actionLabel`: egyedi felirat az akciógombon

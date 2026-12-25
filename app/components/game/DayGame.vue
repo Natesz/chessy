@@ -19,7 +19,7 @@ type Screen = 'menu' | 'intro' | 'play' | 'result' | 'final'
 const screen = ref<Screen>('menu')
 const current = ref(0)
 const info = computed(() => PATRIK_LEVELS[current.value]!)
-const hasJump = computed(() => !!info.value.jump)
+const actionLabel = computed(() => info.value.actionLabel ?? (info.value.jump ? 'UGRÁS' : ''))
 
 // csillagok (böngészőben megmarad)
 const STORE = `${props.storeKey}:stars`
@@ -311,8 +311,8 @@ async function fullscreen() {
         <button class="hidden rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 sm:block" @click="fullscreen">
           ⛶ Teljes képernyő
         </button>
-        <button v-if="hasJump" class="pad pad-action" @pointerdown.prevent="btn('action', true)" @pointerup="btn('action', false)" @pointerleave="btn('action', false)">
-          UGRÁS
+        <button v-if="actionLabel" class="pad pad-action" @pointerdown.prevent="btn('action', true)" @pointerup="btn('action', false)" @pointerleave="btn('action', false)">
+          {{ actionLabel }}
         </button>
       </div>
     </section>

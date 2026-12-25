@@ -31,6 +31,14 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 
 ---
 
+## Pistike és Bob – ajándékjáték (Iteráció 11)
+
+- **Túlélő játék egy 7 éves kisfiúnak**: homokból és kőből menedéket és kardot kell építeni Bob, a tűzokádó dínó ellen
+- Közben enni (brownie, linzer) és inni is kell, mert a kaja- és a pia-energia külön fogy
+- **3 nap**, egyre nehezebb; csillagok, oklevél és ranglista, mint a többi ajándékjátéknál
+
+---
+
 ## Eszter napja – karácsonyi ajándékjáték (Iteráció 10)
 
 - **Saját „egy napom” játék** egy 14 éves lánynak, ugyanabban a stílusban, mint Patriké

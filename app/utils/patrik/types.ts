@@ -37,6 +37,8 @@ export interface LevelInfo {
   lostText: string
   /** Van-e UGRÁS gomb érintőn. */
   jump?: boolean
+  /** Más felirat az akciógombon (pl. KARD); a gomb ilyenkor is megjelenik. */
+  actionLabel?: string
   /** Canvas-pálya létrehozása (DOM-os pályánál nincs). */
   create?: () => Level
   /** DOM-os pálya (Vue-komponens) – pl. logikai feladvány. */
