@@ -11,6 +11,9 @@ export default defineNuxtConfig({
     strict: true,
   },
   runtimeConfig: {
+    // szobatakarítás-kapu: NUXT_NTFY_TOPIC (titkos csatornanév), NUXT_NTFY_TOKEN (nem kötelező)
+    ntfyTopic: '',
+    ntfyToken: '',
     public: {
       supabaseUrl: process.env.SUPABASE_URL ?? '',
       supabaseAnonKey: process.env.SUPABASE_ANON_KEY ?? '',

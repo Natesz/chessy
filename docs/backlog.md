@@ -329,3 +329,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - patch-01 (`docs/plans/iter-11-patch-01-vas-es-kardok.md`): vas, kő- és vaskard (4 / 2 ütés), nagyobb menedék, 2 darab alapanyag kupaconként
 - patch-02 (`docs/plans/iter-11-patch-02-pityu-es-bob-hatan.md`): a hős Pityu, új cím `/pityu-es-bob`, fa és gyémánt, 1–5 tárhely és Q lerakás, három építési hely, malacok, 4. pálya: nyilazás dinókra Bob hátáról
 - patch-03 (`docs/plans/iter-11-patch-03-uj-palyak-fektetett-telefon.md`): öt új pálya (csille, sütielkapás, tojásmentés, toronyépítés, vulkán); fektetett telefonon teljes képernyős játék, elérhető gombokkal
+- patch-04 (`docs/plans/iter-11-patch-04-szobatakaritas-kapu.md`): napi szobatakarítás-kérdés, felnőtt engedélyezi telefonos értesítésből
