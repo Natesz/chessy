@@ -1,0 +1,52 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const start = async (page: Page, level: RegExp) => {
+  await page.getByRole('button', { name: level }).click()
+  await page.getByRole('button', { name: '▶ START' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+}
+
+test.describe('Pityu és Bob', () => {
+  test('a régi link átvisz, zárolt pályák, az első nap elindul, gombok és billentyűk hiba nélkül', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push(String(e)))
+    await page.goto('/pistike-es-bob')
+    await expect(page).toHaveURL(/\/pityu-es-bob$/)
+    await expect(page.getByRole('button', { name: /Bob éhes/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Bob hátán/ })).toBeDisabled()
+    await start(page, /Az első menedék/)
+    await expect(page.getByRole('button', { name: 'ÜTÉS' })).toBeVisible()
+    await page.getByRole('button', { name: 'LERAK' }).click()
+    await page.keyboard.down('ArrowLeft')
+    await page.waitForTimeout(800)
+    await page.keyboard.up('ArrowLeft')
+    for (const k of ['1', '2', '3', '4', '5', 'q', 'Space']) await page.keyboard.press(k)
+    await page.waitForTimeout(300)
+    expect(errors).toEqual([])
+  })
+
+  test('három nap után megnyílik a repülős pálya, és hiba nélkül fut', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push(String(e)))
+    await page.goto('/pityu-es-bob')
+    await page.evaluate(() => localStorage.setItem('pityu:stars', JSON.stringify({ nap1: 1, nap2: 1, nap3: 1 })))
+    await page.reload()
+    await start(page, /Bob hátán/)
+    await expect(page.getByRole('button', { name: 'NYÍL' })).toBeVisible()
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(5000)
+    await page.keyboard.up('Space')
+    await page.getByRole('button', { name: 'TŰZ' }).click()
+    await page.waitForTimeout(300)
+    expect(errors).toEqual([])
+  })
+
+  test('ha Pityu nem eszik és nem iszik, vége a játéknak, és újra lehet kezdeni', async ({ page }) => {
+    test.setTimeout(100_000)
+    await page.goto('/pityu-es-bob')
+    await start(page, /Az első menedék/)
+    await expect(page.getByText('MAJDNEM!')).toBeVisible({ timeout: 75_000 })
+    await expect(page.getByText(/új élete/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '↺ Újra' })).toBeVisible()
+  })
+})

@@ -31,11 +31,11 @@ Az alkalmazás jelenleg egy teljes értékű sakktáblát tartalmaz, amelyen:
 
 ---
 
-## Pistike és Bob – ajándékjáték (Iteráció 11)
+## Pityu és Bob – ajándékjáték (Iteráció 11)
 
-- **Túlélő játék egy 7 éves kisfiúnak**: homokból, kőből és vasból menedéket és kardot kell építeni Bob, a tűzokádó dínó ellen
-- Közben enni (brownie, linzer) és inni is kell, mert a kaja- és a pia-energia külön fogy
-- **3 nap**, egyre nehezebb; csillagok, oklevél és ranglista, mint a többi ajándékjátéknál
+- **Túlélő játék egy 7 éves kisfiúnak**: homokból, kőből, fából, vasból és gyémántból menedéket és kardot kell építeni Bob, a tűzokádó dínó ellen
+- Közben enni (brownie, linzer, hús) és inni is kell, mert a kaja- és a pia-energia külön fogy
+- **3 nap**, egyre nehezebb, a végén pedig Bob hátáról lehet nyilazni a dinókra; csillagok, oklevél és ranglista, mint a többi ajándékjátéknál
 
 ---
 

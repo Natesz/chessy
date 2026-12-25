@@ -327,3 +327,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - Menedék- és kardépítés, külön kaja- és pia-szint, tűzokádó Bob, éjszakai ostrom
 - `LevelInfo.actionLabel`: egyedi felirat az akciógombon
 - patch-01 (`docs/plans/iter-11-patch-01-vas-es-kardok.md`): vas, kő- és vaskard (4 / 2 ütés), nagyobb menedék, 2 darab alapanyag kupaconként
+- patch-02 (`docs/plans/iter-11-patch-02-pityu-es-bob-hatan.md`): a hős Pityu, új cím `/pityu-es-bob`, fa és gyémánt, 1–5 tárhely és Q lerakás, három építési hely, malacok, 4. pálya: nyilazás dinókra Bob hátáról

@@ -1,4 +1,4 @@
-// Pistike és Bob – kézzel rajzolt (canvas) figurák és tereptárgyak. x,y mindenhol a talppont közepe.
+// Pityu és Bob – kézzel rajzolt (canvas) figurák és tereptárgyak. x,y mindenhol a talppont közepe.
 import { roundRect } from '../patrik/types'
 
 type Ctx = CanvasRenderingContext2D
@@ -52,8 +52,8 @@ export function drawSword(ctx: Ctx, x: number, y: number, rot: number, s = 1, ir
   ctx.restore()
 }
 
-/** Pistike: 7 éves, alacsony, szőkésbarna hajú fiú. `swing` 0–1: a kardcsapás állása. */
-export function drawPistike(ctx: Ctx, x: number, y: number, face: number, t: number, moving: boolean, sword: 0 | 1 | 2, swing: number) {
+/** Pityu: 7 éves, alacsony, szőkésbarna hajú fiú. `swing` 0–1: a kardcsapás állása. */
+export function drawPityu(ctx: Ctx, x: number, y: number, face: number, t: number, moving: boolean, sword: 0 | 1 | 2, swing: number) {
   shadow(ctx, x, y, 16)
   ctx.save()
   ctx.translate(x, y - (moving ? Math.abs(Math.sin(t * 12)) * 2.5 : 0))
@@ -108,8 +108,8 @@ export function drawPistike(ctx: Ctx, x: number, y: number, face: number, t: num
 }
 
 /** Bob, a felnőtt dínó: nagy kocka fej, óriás sárga szem, zöld taréj, szárnyak. `lift` = repülési magasság. */
-export function drawBob(ctx: Ctx, x: number, y: number, face: number, t: number, o: { lift: number, mouth: number, walking: boolean, dizzy: boolean }) {
-  shadow(ctx, x, y, 48 - Math.min(20, o.lift * 0.1))
+export function drawBob(ctx: Ctx, x: number, y: number, face: number, t: number, o: { lift: number, mouth: number, walking: boolean, dizzy: boolean, noShadow?: boolean }) {
+  if (!o.noShadow) shadow(ctx, x, y, 48 - Math.min(20, o.lift * 0.1))
   ctx.save()
   ctx.translate(x, y - o.lift)
   ctx.scale(face, 1)
@@ -296,7 +296,7 @@ export function drawLinzer(ctx: Ctx, x: number, y: number) {
   for (const [dx, dy] of [[-9, -20], [8, -19], [-6, -5], [9, -8]] as const) oval(ctx, x + dx, y + dy, 1.3, 1.3, '#fff')
 }
 
-/** Menedék: `done` / `need` szint. A hátsó fal és a tető külön rajzolható, hogy Pistike látsszon benne. */
+/** Menedék: `done` / `need` szint. A hátsó fal és a tető külön rajzolható, hogy Pityu látsszon benne. */
 export function drawShelter(ctx: Ctx, x: number, y: number, done: number, need: number) {
   const p = done / need
   ctx.save()
@@ -329,5 +329,169 @@ export function drawShelter(ctx: Ctx, x: number, y: number, done: number, need: 
     ctx.fill()
     line(ctx, [[-70, -80], [0, -122], [70, -80]], '#6b4d1e', 5)
   }
+  ctx.restore()
+}
+
+/** Farönk (fa alapanyag). */
+export function drawLog(ctx: Ctx, x: number, y: number) {
+  shadow(ctx, x, y, 19)
+  line(ctx, [[x - 12, y - 8], [x + 11, y - 8]], '#5b3716', 16)
+  line(ctx, [[x - 12, y - 8], [x + 11, y - 8]], '#8a5a2b', 12)
+  oval(ctx, x + 13, y - 8, 6, 8, '#e3bd85')
+  oval(ctx, x + 13, y - 8, 3, 4.5, '#b98247')
+  line(ctx, [[x - 10, y - 11], [x + 2, y - 11]], '#6e4520', 1.5)
+}
+
+export function drawDiamond(ctx: Ctx, x: number, y: number) {
+  shadow(ctx, x, y, 13)
+  const facet = (pts: [number, number][], c: string) => {
+    ctx.fillStyle = c
+    ctx.beginPath()
+    pts.forEach(([dx, dy], i) => i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy))
+    ctx.closePath()
+    ctx.fill()
+  }
+  facet([[-15, -19], [-8, -28], [8, -28], [15, -19], [0, -1]], '#22d3ee')
+  facet([[-15, -19], [-8, -28], [-5, -19]], '#a5f3fc')
+  facet([[-5, -19], [0, -28], [5, -19]], '#e0fbff')
+  facet([[-5, -19], [5, -19], [0, -1]], '#67e8f9')
+  facet([[5, -19], [15, -19], [0, -1]], '#0ea5c6')
+}
+
+export function drawMeat(ctx: Ctx, x: number, y: number) {
+  shadow(ctx, x, y, 15)
+  line(ctx, [[x + 4, y - 8], [x + 17, y - 18]], '#fff7ed', 5)
+  oval(ctx, x + 18, y - 20, 4, 4, '#fff7ed')
+  oval(ctx, x - 4, y - 10, 14, 10, '#8f3f24', -0.4)
+  oval(ctx, x - 6, y - 13, 7, 4, '#c4683f', -0.4)
+}
+
+export function drawPig(ctx: Ctx, x: number, y: number, face: number, t: number, moving: boolean) {
+  shadow(ctx, x, y, 20)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(face, 1)
+  const s = moving ? Math.sin(t * 14) * 3 : 0
+  for (const [lx, d] of [[-11, s], [-5, -s], [7, s], [13, -s]] as const) line(ctx, [[lx, -9], [lx + d, -2]], '#d9778f', 5)
+  oval(ctx, 0, -17, 20, 13, '#f6a5b8')
+  line(ctx, [[-19, -20], [-25, -24], [-22, -28]], '#e88aa0', 3)
+  oval(ctx, 17, -22, 11, 10, '#f9b4c4')
+  oval(ctx, 12, -31, 4, 5, '#e88aa0', -0.4)
+  oval(ctx, 26, -21, 4, 5, '#e27b95')
+  oval(ctx, 26, -21, 1.2, 2, '#9f3a55')
+  oval(ctx, 19, -25, 1.8, 2.2, '#1f2937')
+  ctx.restore()
+}
+
+/** Íj; a (0,0) pont a fogása, jobbra céloz. `pull` 0–1: a húr feszítése. */
+export function drawBow(ctx: Ctx, x: number, y: number, rot: number, pull: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rot)
+  ctx.strokeStyle = '#7c4a1e'
+  ctx.lineWidth = 4
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(-10, 0, 20, -1.15, 1.15)
+  ctx.stroke()
+  line(ctx, [[-2, -18], [-4 - pull * 10, 0], [-2, 18]], '#f8fafc', 1.5)
+  ctx.restore()
+}
+
+export function drawArrow(ctx: Ctx, x: number, y: number, rot: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rot)
+  line(ctx, [[-24, 0], [2, 0]], '#7c4a1e', 3)
+  line(ctx, [[-27, -4], [-21, 0], [-27, 4]], '#f8fafc', 2.5)
+  ctx.fillStyle = '#cbd5e1'
+  ctx.beginPath()
+  ctx.moveTo(10, 0)
+  ctx.lineTo(0, -5)
+  ctx.lineTo(0, 5)
+  ctx.fill()
+  ctx.restore()
+}
+
+// ── ellenséges dinók (mind balra néznek) ──
+/** Kétlábú dínó: kicsiben raptor, nagyban T-Rex. */
+export function drawTheropod(ctx: Ctx, x: number, y: number, s: number, t: number, color: string, belly: string, mouth: number, ground = true) {
+  if (ground) shadow(ctx, x, y, 34 * s)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(s, s)
+  const k = Math.sin(t * 11 / Math.sqrt(s)) * 10
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(6, -56)
+  ctx.quadraticCurveTo(40, -52, 72, -60 + k * 0.4)
+  ctx.quadraticCurveTo(40, -34, 6, -30)
+  ctx.closePath()
+  ctx.fill()
+  for (const [lx, d] of [[8, k], [-4, -k]] as const) {
+    line(ctx, [[lx, -36], [lx + 5 + d * 0.4, -18], [lx + d, -4]], color, 9)
+    line(ctx, [[lx + d, -3], [lx + d - 11, -2]], '#1f2937', 5)
+  }
+  oval(ctx, 0, -46, 24, 16, color, 0.35)
+  oval(ctx, -7, -41, 13, 9, belly, 0.35)
+  line(ctx, [[-14, -54], [-24, -72]], color, 15)
+  line(ctx, [[-14, -47], [-25, -42]], color, 5)
+  ctx.save()
+  ctx.translate(-22, -76)
+  ctx.fillStyle = '#7f1d1d'
+  ctx.fillRect(-28, 0, 24, 3 + mouth * 9)
+  ctx.fillStyle = color
+  roundRect(ctx, -34, 2 + mouth * 9, 34, 7, 3)
+  ctx.fill()
+  roundRect(ctx, -38, -14, 46, 17, 7)
+  ctx.fill()
+  ctx.fillStyle = '#fff'
+  for (let i = 0; i < 5; i++) ctx.fillRect(-34 + i * 6, 2, 3, 5)
+  oval(ctx, -8, -8, 4, 4, '#fde047')
+  oval(ctx, -9, -8, 1.6, 3.2, '#111827')
+  ctx.restore()
+  for (const [cx, cy] of [[-14, -66], [-4, -62], [8, -60], [20, -58]] as const) oval(ctx, cx, cy, 3.5, 4.5, '#1f2937')
+  ctx.restore()
+}
+
+export function drawTriceratops(ctx: Ctx, x: number, y: number, t: number) {
+  shadow(ctx, x, y, 46)
+  ctx.save()
+  ctx.translate(x, y)
+  const k = Math.sin(t * 7) * 6
+  for (const [lx, d] of [[-22, k], [-8, -k], [16, k], [28, -k]] as const) line(ctx, [[lx, -22], [lx + d, -5]], '#5b6f8f', 12)
+  line(ctx, [[30, -36], [62, -24]], '#6b82a6', 13)
+  oval(ctx, 4, -38, 40, 23, '#6b82a6')
+  oval(ctx, -34, -52, 18, 24, '#c2703d', -0.25)
+  oval(ctx, -34, -52, 11, 16, '#e29a5c', -0.25)
+  oval(ctx, -50, -38, 21, 13, '#7d94b8')
+  for (const [ax, ay, bx, by] of [[-46, -50, -72, -68], [-52, -47, -80, -56], [-66, -43, -74, -52]] as const) line(ctx, [[ax, ay], [bx, by]], '#fff7ed', 5)
+  oval(ctx, -50, -42, 2.8, 3, '#111827')
+  ctx.restore()
+}
+
+export function drawPtero(ctx: Ctx, x: number, y: number, t: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  const f = Math.sin(t * 9) * 24
+  ctx.fillStyle = '#a05fb5'
+  for (const [dx, k] of [[4, 1], [-4, 0.85]] as const) {
+    ctx.beginPath()
+    ctx.moveTo(dx - 10, 0)
+    ctx.quadraticCurveTo(dx, -14 - f * k, dx + 34, -20 - f * k)
+    ctx.quadraticCurveTo(dx + 24, -2, dx + 12, 5)
+    ctx.closePath()
+    ctx.fill()
+  }
+  oval(ctx, 2, 0, 20, 8, '#7e4493')
+  line(ctx, [[-14, -2], [-24, -7]], '#7e4493', 8)
+  ctx.fillStyle = '#f0b429'
+  ctx.beginPath()
+  ctx.moveTo(-26, -12)
+  ctx.lineTo(-54, -3)
+  ctx.lineTo(-26, -2)
+  ctx.fill()
+  line(ctx, [[-24, -10], [-8, -20]], '#d1495b', 5)
+  oval(ctx, -26, -8, 2.2, 2.4, '#111827')
   ctx.restore()
 }

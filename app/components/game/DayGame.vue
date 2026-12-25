@@ -72,7 +72,7 @@ let raf = 0
 let last = 0
 const result = ref({ won: false, stars: 0, summary: '', score: 0, best: false })
 
-const input: GameInput = { left: false, right: false, up: false, down: false, action: false, pressed: new Set(), pointer: null }
+const input: GameInput = { left: false, right: false, up: false, down: false, action: false, pressed: new Set(), pointer: null, codes: new Set() }
 
 function start(i: number) {
   current.value = i
@@ -98,6 +98,7 @@ function loop(now: number) {
   if (!level || !ctx) return
   level.update(dt, input)
   input.pressed.clear()
+  input.codes.clear()
   level.draw(ctx)
   if (level.state !== 'playing') {
     const l = level
@@ -139,6 +140,11 @@ const KEYMAP: Record<string, keyof Omit<GameInput, 'pressed' | 'pointer'>> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'action', Enter: 'action',
 }
 function onKey(e: KeyboardEvent, down: boolean) {
+  if (down && screen.value === 'play' && info.value.keys?.includes(e.code)) {
+    e.preventDefault()
+    input.codes.add(e.code)
+    return
+  }
   const k = KEYMAP[e.code]
   if (!k || screen.value !== 'play' || info.value.dom) return
   e.preventDefault()
@@ -310,6 +316,9 @@ async function fullscreen() {
         </div>
         <button class="hidden rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 sm:block" @click="fullscreen">
           ⛶ Teljes képernyő
+        </button>
+        <button v-for="b in info.buttons ?? []" :key="b.code" class="pad pad-action" @pointerdown.prevent="input.codes.add(b.code)">
+          {{ b.label }}
         </button>
         <button v-if="actionLabel" class="pad pad-action" @pointerdown.prevent="btn('action', true)" @pointerup="btn('action', false)" @pointerleave="btn('action', false)">
           {{ actionLabel }}

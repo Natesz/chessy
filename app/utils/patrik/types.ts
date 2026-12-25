@@ -13,6 +13,8 @@ export interface GameInput {
   pressed: Set<'up' | 'down' | 'left' | 'right' | 'action'>
   /** Érintés/egér a vásznon (játéktér-koordinátákban), ha éppen le van nyomva. */
   pointer: { x: number, y: number } | null
+  /** A pálya saját billentyűi (LevelInfo.keys), amelyeket ebben a képkockában nyomtak meg. */
+  codes: Set<string>
 }
 
 export type LevelState = 'playing' | 'won' | 'lost'
@@ -39,6 +41,10 @@ export interface LevelInfo {
   jump?: boolean
   /** Más felirat az akciógombon (pl. KARD); a gomb ilyenkor is megjelenik. */
   actionLabel?: string
+  /** Saját billentyűk (KeyboardEvent.code), pl. Digit1, KeyQ */
+  keys?: string[]
+  /** További érintőgombok: megnyomva a megadott billentyűt jelentik. */
+  buttons?: { label: string, code: string }[]
   /** Canvas-pálya létrehozása (DOM-os pályánál nincs). */
   create?: () => Level
   /** DOM-os pálya (Vue-komponens) – pl. logikai feladvány. */
