@@ -1,10 +1,14 @@
-// Kis Tanya – a játék szabályai (rajzolás és böngésző nélkül, így Node-ban is mérhető az egyensúly).
+// Hartyan Farm – a játék szabályai (rajzolás és böngésző nélkül, így Node-ban is mérhető az egyensúly).
 
 export const P = 520 // egy telek oldala
 export const N = 5 // 5 × 5 telek
+export const ROAD = 200 // a 3. és 4. sor közti út szélessége: ezen jönnek a vevők
+export const ROAD_Y = 3 * P
 
 /** e: jel, n: név, v: eladási ár */
 export const ITEMS = {
+  leaf: { e: '🌿', n: 'lomb', v: 1 },
+  bale: { e: '🟨', n: 'szénabála', v: 6 },
   wheat: { e: '🌾', n: 'búza', v: 2 },
   carrot: { e: '🥕', n: 'répa', v: 4 },
   egg: { e: '🥚', n: 'tojás', v: 9 },
@@ -37,7 +41,7 @@ const pen = (c, r, item, price, grow, name, animal, feed) => ({ c, r, kind: 'pen
 const shop = (c, r, item, price, grow, name, need) => ({ c, r, kind: 'shop', item, price, grow, name, need })
 
 export const PARCELS = [
-  { c: 2, r: 2, kind: 'home', item: 'wheat', price: 0, grow: 8, name: 'Otthon' },
+  { c: 2, r: 2, kind: 'home', item: 'wheat', price: 0, grow: 8, name: 'Otthon', need: { leaf: 2 }, make: 'bale', makeT: 1.6 },
   field(1, 2, 'carrot', 30, 10, 'Répaföld'),
   pen(3, 2, 'egg', 120, 14, 'Tyúkudvar', '🐔', 'wheat'),
   field(2, 3, 'corn', 350, 14, 'Kukoricaföld'),
@@ -62,7 +66,7 @@ export const PARCELS = [
   shop(4, 0, 'cake', 310000, 7, 'Cukrászda', { cheese: 1, strawberry: 2 }),
   shop(0, 4, 'pie', 380000, 7, 'Piteműhely', { pumpkin: 2, flour: 1 }),
   pen(4, 4, 'scarf', 500000, 45, 'Lámakert', '🦙', 'tulip'),
-].map(p => ({ ...p, id: `${p.c},${p.r}`, x: (p.c + 0.5) * P, y: (p.r + 0.5) * P }))
+].map(p => ({ ...p, id: `${p.c},${p.r}`, x: (p.c + 0.5) * P, y: (p.r + 0.5) * P + (p.r > 2 ? ROAD : 0), ...(p.kind === 'shop' ? { make: p.item, makeT: p.grow } : {}) }))
 
 export const BY_ID = Object.fromEntries(PARCELS.map(p => [p.id, p]))
 
@@ -72,57 +76,88 @@ export const UPGRADES = {
   reach: { e: '🧤', n: 'Ügyes kéz', d: 'messzebbről is felszeded', max: 5, base: 250, mul: 4.5 },
   soil: { e: '💧', n: 'Öntözés', d: 'minden 8%-kal gyorsabban nő', max: 6, base: 500, mul: 4 },
   helper: { e: '🧑‍🌾', n: 'Segítő', d: 'magától arat és elad', max: 6, base: 900, mul: 4.2 },
-  cat: { e: '🐈', n: 'Cica', d: 'mindenhová elkísér', max: 1, base: 400, mul: 1 },
+  tool: { e: '🗡️', n: 'Jobb szerszámok', d: 'szélesebben vág és szív', max: 5, base: 3, mul: 1.7, gold: true },
+  cat: { e: '🐈', n: 'Cica', d: 'mindenhová elkísér', max: 1, base: 5, mul: 1, gold: true },
 }
-export const upCost = (s, k) => Math.round(UPGRADES[k].base * UPGRADES[k].mul ** s.up[k] / 10) * 10
+export function upCost(s, k) {
+  const c = UPGRADES[k].base * UPGRADES[k].mul ** s.up[k]
+  return UPGRADES[k].gold ? Math.round(c) : Math.round(c / 10) * 10
+}
 export const bagCap = s => 12 + 8 * s.up.bag
 export const speed = s => 185 + 16 * s.up.shoe
-export const reach = s => 40 + 9 * s.up.reach
+export const reach = s => 44 + 9 * s.up.reach + 5 * s.up.tool
+export const chopReach = s => 74 + 9 * s.up.tool
 const growTime = (s, t) => t * 0.92 ** s.up.soil
 
 // ── helyek a telken belül (a telek közepéhez képest) ──
-export const SPOT = {
-  house: { x: -135, y: -120 }, market: { x: 135, y: -115 }, sell: { x: 135, y: -62 }, board: { x: 0, y: -112 },
-  trough: { x: 0, y: 150 }, shop: { x: 0, y: -55 }, input: { x: -95, y: 55 }, output: { x: 95, y: 55 },
+const SPOT = { trough: { x: 0, y: 150 }, shop: { x: 0, y: -75 }, input: { x: -95, y: 60 }, output: { x: 105, y: 60 } }
+const HOME_SPOT = {
+  house: { x: -165, y: -165 }, board: { x: -60, y: -75 }, shop: { x: 130, y: -175 }, input: { x: 45, y: -95 }, output: { x: 165, y: -75 },
+  market: { x: 130, y: 225 }, sell: { x: 130, y: 150 }, cash: { x: 225, y: 165 },
 }
 export function cellPos(p) {
   const out = []
   const rows = p.kind === 'home' ? 3 : p.tree ? 3 : 4
   const cols = p.tree ? 4 : 5
-  const gx = p.tree ? 88 : 64
-  const gy = p.kind === 'home' ? 58 : p.tree ? 92 : 62
-  const oy = p.kind === 'home' ? 100 : 0
+  const gx = p.tree ? 88 : p.kind === 'home' ? 54 : 64
+  const gy = p.kind === 'home' ? 52 : p.tree ? 92 : 62
+  const oy = p.kind === 'home' ? 110 : 0
+  const ox = p.kind === 'home' ? -75 : 0
   for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) out.push({ x: p.x + (c - (cols - 1) / 2) * gx, y: p.y + oy + (r - (rows - 1) / 2) * gy })
+    for (let c = 0; c < cols; c++) out.push({ x: p.x + ox + (c - (cols - 1) / 2) * gx, y: p.y + oy + (r - (rows - 1) / 2) * gy })
   }
   return out
 }
 const CELLS = Object.fromEntries(PARCELS.filter(p => p.kind === 'field' || p.kind === 'home').map(p => [p.id, cellPos(p)]))
 export const cellsOf = id => CELLS[id]
 
+// ── bozót: telkenként 9 × 9 bokor, mindig ugyanott ──
+export const hash = (a, b, c = 0) => {
+  const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
+  return h - Math.floor(h)
+}
+export const BUSH = 81
+const bushCache = {}
+export const bushes = p => bushCache[p.id] ??= Array.from({ length: BUSH }, (_, i) => ({
+  x: p.x + (i % 9 - 4) * 57 + (hash(p.c, p.r, i) - 0.5) * 24,
+  y: p.y + (Math.floor(i / 9) - 4) * 57 + (hash(p.r, p.c, i + 99) - 0.5) * 24,
+  s: 0.8 + hash(i, p.c, p.r) * 0.5,
+}))
+const REGROW = 35
+/** Áll-e még az i. bokor? A megvett telken végleg kivágható, az erdő szélén visszanő. */
+export const standing = (g, id, i) => g.s.own.includes(id) ? g.s.wild[id]?.[i] === 0 : !(g.cut[id]?.[i] > g.now)
+
 export function newState(now) {
   const s = {
-    v: 1, coins: 0, earned: 0, name: '', hair: 0, dress: 0, sound: true,
-    x: 2.5 * P, y: 2.5 * P - 10, own: [], paid: {}, cells: {}, pens: {}, shops: {},
-    bag: {}, lock: {}, up: { bag: 0, shoe: 0, reach: 0, soil: 0, helper: 0, cat: 0 },
+    v: 2, coins: 0, gold: 0, cash: 0, stock: {}, wild: {}, earned: 0, name: '', hair: 0, dress: 0, sound: true,
+    x: 2.5 * P, y: 2.5 * P - 20, own: [], paid: {}, cells: {}, pens: {}, shops: {},
+    bag: {}, lock: {}, up: { bag: 0, shoe: 0, reach: 0, soil: 0, helper: 0, tool: 0, cat: 0 },
     orders: [], done: 0, tut: 0, last: now,
   }
-  openParcel(s, '2,2', now)
+  openParcel(s, '2,2')
+  finishParcel(s, '2,2', now)
   s.cells['2,2'] = s.cells['2,2'].map(() => now - 1) // az első búza már érett
   return s
 }
 
-export function openParcel(s, id, now) {
-  const p = BY_ID[id]
+/** Megvett telek: először ki kell vágni rajta a bozótot. */
+export function openParcel(s, id) {
   s.own.push(id)
   delete s.paid[id]
+  s.wild[id] = Array(BUSH).fill(0)
+}
+/** Kitisztított telek: megjelenik rajta a föld, a karám vagy a műhely. */
+export function finishParcel(s, id, now) {
+  const p = BY_ID[id]
+  delete s.wild[id]
   if (CELLS[id]) s.cells[id] = CELLS[id].map(() => 0)
-  if (p.kind === 'pen') s.pens[id] = { food: 0, fed: 0, drops: [], animals: [0, 1].map(i => newAnimal(p, now - 999, i)) }
-  if (p.kind === 'shop') s.shops[id] = { in: {}, out: 0, ready: 0 }
+  if (p.kind === 'pen') s.pens[id] = { food: 0, fed: 0, drops: [], animals: [0, 1, 2, 3].map(i => newAnimal(p, now - 999, i / 3)) }
+  if (p.need) s.shops[id] = { in: {}, out: 0, ready: 0 }
 }
 function newAnimal(p, born, i = Math.random()) {
-  const x = p.x - 60 + 120 * i
-  return { x, y: p.y, tx: x, ty: p.y, wait: 1, ready: 0, born }
+  const x = p.x - 100 + 200 * i
+  const y = p.y - 40 + 90 * Math.random()
+  return { x, y, tx: x, ty: y, wait: 1, ready: 0, born }
 }
 export const BABY = 60
 export const PEN_MAX = 8
@@ -136,7 +171,9 @@ const add = (b, k, n = 1) => {
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const at = (p, q) => ({ x: p.x + q.x, y: p.y + q.y })
-export const spot = (p, name) => at(p, SPOT[name])
+export const spot = (p, name) => at(p, (p.kind === 'home' ? HOME_SPOT : SPOT)[name])
+export const HOME = BY_ID['2,2']
+export const STOCK_MAX = 240
 
 /** A megvehető telkek táblái: a szomszédos saját telek szélén állnak. */
 export function pads(s) {
@@ -157,7 +194,9 @@ export function makeable(s) {
   const ok = new Set()
   for (let i = 0; i < 4; i++) {
     for (const id of s.own) {
+      if (s.wild[id]) continue
       const p = BY_ID[id]
+      if (p.kind === 'home') ok.add('bale')
       if (p.kind === 'shop' ? Object.keys(p.need).every(k => ok.has(k)) : p.kind === 'pen' ? ok.has(p.feed) : true) ok.add(p.item)
     }
   }
@@ -173,24 +212,27 @@ export function newOrder(s, rnd = Math.random) {
     want[k] ??= 3 + Math.floor(rnd() * Math.min(9, 3 + s.own.length))
   }
   const value = Object.entries(want).reduce((a, [k, n]) => a + ITEMS[k].v * n, 0)
-  return { want, got: {}, pay: Math.round(value * 1.9) + 5, who: Math.floor(rnd() * 6) }
+  return { want, got: {}, pay: Math.round(value * 1.9) + 5, gold: kinds, who: Math.floor(rnd() * 6) }
 }
 
-const inOwned = (s, x, y) => s.own.includes(`${Math.floor(x / P)},${Math.floor(y / P)}`)
+const row = y => y < ROAD_Y ? Math.floor(y / P) : y < ROAD_Y + ROAD ? -1 : Math.floor((y - ROAD) / P)
+export const parcelAt = (x, y) => `${Math.floor(x / P)},${row(y)}`
+const inOwned = (s, x, y) => row(y) === -1 && y > 0 ? x > 0 && x < N * P : s.own.includes(parcelAt(x, y))
 const free = (s, x, y) => [[-12, 0], [12, 0], [0, -10], [0, 8]].every(([a, b]) => inOwned(s, x + a, y + b))
 
 function solids(s) {
   const out = []
   for (const id of s.own) {
     const p = BY_ID[id]
-    if (p.kind === 'home') out.push({ ...spot(p, 'house'), r: 56 }, { ...spot(p, 'market'), r: 34 })
-    if (p.kind === 'shop') out.push({ ...spot(p, 'shop'), r: 58 })
+    if (s.wild[id]) continue
+    if (p.kind === 'home') out.push({ ...spot(p, 'house'), r: 72 }, ...[-50, 0, 50].map(o => ({ x: spot(p, 'market').x + o, y: spot(p, 'market').y, r: 34 })))
+    if (p.need) out.push({ ...spot(p, 'shop'), r: 54 })
   }
   return out
 }
 
 /** A világ, amit nem mentünk: segítők, átmeneti számlálók, események a rajzolónak. */
-export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, face: 1, still: 0 })
+export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0 })
 
 export function step(g, dt, inp) {
   const s = g.s
@@ -198,12 +240,12 @@ export function step(g, dt, inp) {
   const len = Math.hypot(inp.x, inp.y)
   g.moving = len > 0.12
   if (g.moving) {
-    const v = speed(s) * Math.min(1, 0.35 + len * 0.75) / len * dt
+    const v = speed(s) * (s.wild[parcelAt(s.x, s.y)] ? 0.8 : 1) * Math.min(1, 0.35 + len * 0.75) / len * dt
     const nx = s.x + inp.x * v
     const ny = s.y + inp.y * v
     if (free(s, nx, s.y)) s.x = nx
     if (free(s, s.x, ny)) s.y = ny
-    if (Math.abs(inp.x) > 0.15) g.face = Math.sign(inp.x)
+    g.dir = Math.atan2(inp.x, inp.y)
     for (const c of solids(s)) {
       const d = dist(s, c)
       if (d >= c.r) continue
@@ -217,6 +259,8 @@ export function step(g, dt, inp) {
   }
   g.still = g.moving ? 0 : g.still + dt
   grow(g, dt)
+  chop(g, dt)
+  customers(g, dt)
   g.act += dt
   while (g.act > 0.06) {
     g.act -= 0.06
@@ -275,7 +319,7 @@ function grow(g, dt) {
   for (const id in s.shops) {
     const p = BY_ID[id]
     const q = s.shops[id]
-    const t = growTime(s, p.grow)
+    const t = growTime(s, p.makeT)
     const can = () => q.out < 40 && Object.entries(p.need).every(([k, n]) => (q.in[k] ?? 0) >= n)
     const use = () => Object.entries(p.need).forEach(([k, n]) => add(q.in, k, -n))
     while (q.ready && q.ready <= now) {
@@ -293,6 +337,112 @@ function grow(g, dt) {
   }
 }
 
+/** Machete: amíg bozót van a közelben, jobbra-balra suhint, és minden suhintás levágja, amit elér. */
+function chop(g, dt) {
+  const { s, now } = g
+  const R = chopReach(s)
+  const near = []
+  for (const p of PARCELS) {
+    if (Math.abs(p.x - s.x) > P / 2 + R || Math.abs(p.y - s.y) > P / 2 + R || (s.own.includes(p.id) && !s.wild[p.id])) continue
+    bushes(p).forEach((b, i) => standing(g, p.id, i) && dist(b, s) < R && near.push([p.id, i, b]))
+  }
+  if (near.length) {
+    g.tool = 'machete'
+    g.toolT = now
+  }
+  // a megkezdett suhintást akkor is befejezi, ha közben elfogyott a bozót
+  g.chopping = g.tool === 'machete' && now - g.toolT < 0.45
+  if (!g.chopping) {
+    g.swing = 0
+    return
+  }
+  const before = Math.floor(g.swing)
+  g.swing += dt / 0.25
+  if (Math.floor(g.swing) === before) return
+  for (const [id, i, b] of near) {
+    if (s.wild[id]) s.wild[id][i] = 1
+    else (g.cut[id] ??= [])[i] = now + REGROW + Math.random() * 15
+    const got = room(s) > 0
+    if (got) add(s.bag, 'leaf')
+    g.ev.push({ k: 'cut', x: b.x, y: b.y, got })
+    if (s.wild[id] && s.wild[id].filter(v => !v).length <= 2) {
+      finishParcel(s, id, now)
+      g.ev.push({ k: 'ready', x: BY_ID[id].x, y: BY_ID[id].y, t: BY_ID[id].name })
+    }
+  }
+}
+
+// ── vevők: jobbról jönnek az úton, sorba állnak, vesznek, fizetnek, balra elmennek ──
+export const QUEUE = [[-42, 82], [42, 82], [118, 105], [180, 118], [242, 105], [304, 118]].map(([x, y]) => at(spot(HOME, 'market'), { x, y }))
+function wish(s, c) {
+  const have = Object.keys(s.stock)
+  const list = have.length && Math.random() < 0.85 ? have : makeable(s)
+  c.want = list[Math.floor(Math.random() * list.length)]
+  c.n = 2 + Math.floor(Math.random() * Math.min(16, 3 + s.own.length))
+  if (s.stock[c.want]) c.n = Math.min(c.n, s.stock[c.want])
+  c.got = 0
+  c.wait = 0
+}
+function customers(g, dt) {
+  const s = g.s
+  g.custIn -= dt
+  const line = g.cust.filter(c => !c.leave).sort((a, b) => a.slot - b.slot)
+  if (line.length < QUEUE.length && g.custIn <= 0) {
+    const c = { id: ++g.seq, x: HOME.x + 640 + Math.random() * 120, y: ROAD_Y + 120, slot: 9, look: Math.floor(Math.random() * 1000), t: 0, dir: -1.57, serve: 0 }
+    wish(s, c)
+    g.cust.push(c)
+    line.push(c)
+    g.custIn = 0.5 + Math.random() * 0.7
+  }
+  // aki a pultnál áll, a helyén marad; a többi előrébb lép
+  const used = new Set(line.filter(c => c.slot < 2).map(c => c.slot))
+  for (const c of line) {
+    if (c.slot < 2) continue
+    let i = 0
+    while (used.has(i)) i++
+    used.add(c.slot = i)
+  }
+  for (const c of g.cust) {
+    const to = c.leave ? { x: HOME.x - 900, y: ROAD_Y + 150 } : QUEUE[c.slot]
+    const d = dist(c, to)
+    c.moving = d > 4
+    if (c.moving) {
+      const v = Math.min(d, (c.leave ? 120 : 150) * dt)
+      c.x += (to.x - c.x) / d * v
+      c.y += (to.y - c.y) / d * v
+      c.dir = Math.atan2(to.x - c.x, to.y - c.y)
+      continue
+    }
+    c.dir = c.slot < 2 ? Math.PI : -Math.PI / 2
+    if (c.leave || c.slot > 1) continue
+    c.wait += dt
+    c.serve -= dt
+    if (c.serve > 0) continue
+    if (s.stock[c.want]) {
+      c.serve = 0.09
+      c.wait = 0
+      add(s.stock, c.want, -1)
+      c.got++
+      g.ev.push({ k: 'take', item: c.want, x: c.x, y: c.y })
+      if (c.got >= c.n) {
+        const n = c.n * ITEMS[c.want].v
+        s.cash += n
+        c.leave = true
+        g.ev.push({ k: 'paid', x: c.x, y: c.y, n })
+      }
+    }
+    // ha nincs, amit kér, de más van a pulton, meggondolja magát
+    else if (c.wait > 6 && count(s.stock) && !c.got) wish(s, c)
+    else if (c.wait > 6 && c.got) c.n = c.got + (count(s.stock) ? 0 : 1)
+    if (!c.leave && c.got && c.got >= c.n) {
+      s.cash += c.got * ITEMS[c.want].v
+      c.leave = true
+      g.ev.push({ k: 'paid', x: c.x, y: c.y, n: c.got * ITEMS[c.want].v })
+    }
+  }
+  g.cust = g.cust.filter(c => !c.leave || c.x > HOME.x - 860)
+}
+
 function work(g, id, i) {
   const { s, now } = g
   s.cells[id][i] = -(now + 0.35)
@@ -307,10 +457,11 @@ function handle(g) {
   const R = reach(s)
   const pick = (item, x, y) => {
     add(s.bag, item)
-    g.ev.push({ k: 'pick', x, y, t: ITEMS[item].e })
+    g.ev.push({ k: 'pick', x, y, item })
   }
   for (const id of s.own) {
     const p = BY_ID[id]
+    if (s.wild[id]) continue
     if (Math.abs(p.x - s.x) > P * 0.7 || Math.abs(p.y - s.y) > P * 0.7) continue
     if (s.cells[id]) {
       const pos = CELLS[id]
@@ -319,12 +470,19 @@ function handle(g) {
         if (dist(pos[i], s) > R + (p.tree ? 12 : 0)) continue
         const v = s.cells[id][i]
         if (ripe(v, now) && room(s) > 0) {
+          g.tool = 'vac'
+          g.toolT = now
           pick(p.item, pos[i].x, pos[i].y)
           work(g, id, i)
           did++
         }
         else if (plantable(v, now)) {
           s.cells[id][i] = now + growTime(s, p.grow)
+          if (g.tool !== 'vac' || now - g.toolT > 0.3) {
+            g.tool = 'seed'
+            g.toolT = now
+          }
+          g.ev.push({ k: 'plant', x: pos[i].x, y: pos[i].y })
           did++
         }
       }
@@ -339,35 +497,41 @@ function handle(g) {
       if (dist(spot(p, 'trough'), s) < 68 && s.bag[p.feed] && q.food < FOOD_MAX) {
         add(s.bag, p.feed, -1)
         q.food++
-        g.ev.push({ k: 'put', ...spot(p, 'trough'), t: ITEMS[p.feed].e })
+        g.ev.push({ k: 'put', ...spot(p, 'trough'), item: p.feed })
       }
     }
-    if (p.kind === 'shop') {
+    if (p.need) {
       const q = s.shops[id]
       if (dist(spot(p, 'input'), s) < 58) {
         const k = Object.keys(p.need).find(k => s.bag[k] && (q.in[k] ?? 0) < p.need[k] * 10)
         if (k) {
           add(s.bag, k, -1)
           add(q.in, k)
-          g.ev.push({ k: 'put', ...spot(p, 'input'), t: ITEMS[k].e })
+          g.ev.push({ k: 'put', ...spot(p, 'shop'), item: k, h: 1.6 })
         }
       }
       if (q.out > 0 && room(s) > 0 && dist(spot(p, 'output'), s) < 58) {
         q.out--
-        pick(p.item, spot(p, 'output').x, spot(p, 'output').y)
+        pick(p.make, spot(p, 'output').x, spot(p, 'output').y)
       }
     }
     if (p.kind === 'home') {
       if (dist(spot(p, 'board'), s) < 55) deliver(g, p)
-      if (g.still > 0.1 && dist(spot(p, 'sell'), s) < 62) {
-        const n = 1 + Math.floor(count(s.bag) / 25)
-        for (let i = 0; i < n; i++) {
-          const k = Object.keys(s.bag).find(k => !s.lock[k])
-          if (!k) break
+      if (dist(spot(p, 'sell'), s) < 58) {
+        for (let i = 0; i < 1 + Math.floor(count(s.bag) / 25); i++) {
+          // lombot senki nem vesz: az a kék gépbe való
+          const k = Object.keys(s.bag).find(k => !s.lock[k] && k !== 'leaf')
+          if (!k || count(s.stock) >= STOCK_MAX) break
           add(s.bag, k, -1)
-          earn(g, ITEMS[k].v)
-          g.ev.push({ k: 'sell', ...spot(p, 'market'), t: ITEMS[k].e, n: ITEMS[k].v })
+          add(s.stock, k)
+          g.ev.push({ k: 'put', ...spot(p, 'market'), item: k, h: 0.8 })
         }
+      }
+      if (s.cash > 0 && dist(spot(p, 'cash'), s) < 60) {
+        const n = Math.max(1, Math.ceil(s.cash * 0.12))
+        s.cash -= n
+        earn(g, n)
+        g.ev.push({ k: 'cash', ...spot(p, 'cash'), n })
       }
     }
   }
@@ -385,13 +549,14 @@ function deliver(g, p) {
     if (k) {
       add(s.bag, k, -1)
       add(o.got, k)
-      g.ev.push({ k: 'put', ...spot(p, 'board'), t: ITEMS[k].e })
+      g.ev.push({ k: 'put', ...spot(p, 'board'), item: k, h: 0.8 })
     }
     if (Object.keys(o.want).every(k => (o.got[k] ?? 0) >= o.want[k])) {
       earn(g, o.pay)
+      s.gold += o.gold ?? 1
       s.done++
       s.orders[s.orders.indexOf(o)] = newOrder(s)
-      g.ev.push({ k: 'order', ...spot(p, 'board'), n: o.pay })
+      g.ev.push({ k: 'order', ...spot(p, 'board'), n: o.pay, gold: o.gold ?? 1 })
     }
     if (k) return
   }
@@ -406,14 +571,14 @@ function payPad(g, dt) {
   s.paid[q.p.id] = (s.paid[q.p.id] ?? 0) + n
   g.ev.push({ k: 'pay', x: q.x, y: q.y })
   if (q.left - n > 0) return
-  openParcel(s, q.p.id, g.now)
+  openParcel(s, q.p.id)
   g.ev.push({ k: 'open', x: q.p.x, y: q.p.y, t: q.p.name })
 }
 
 export function buyUpgrade(s, k) {
   const c = upCost(s, k)
-  if (s.up[k] >= UPGRADES[k].max || s.coins < c) return false
-  s.coins -= c
+  if (s.up[k] >= UPGRADES[k].max || s[UPGRADES[k].gold ? 'gold' : 'coins'] < c) return false
+  s[UPGRADES[k].gold ? 'gold' : 'coins'] -= c
   s.up[k]++
   return true
 }
@@ -422,7 +587,7 @@ export function buyUpgrade(s, k) {
 function helpers(g, dt) {
   const { s, now } = g
   const home = BY_ID['2,2']
-  while (g.helpers.length < s.up.helper) g.helpers.push({ x: home.x + 30 * g.helpers.length, y: home.y, n: 0, v: 0, job: null, face: 1, i: g.helpers.length, rest: 0 })
+  while (g.helpers.length < s.up.helper) g.helpers.push({ x: home.x + 30 * g.helpers.length, y: home.y, n: 0, load: {}, job: null, dir: 0, i: g.helpers.length, rest: 0 })
   for (const h of g.helpers) {
     h.rest -= dt
     if (!h.job && h.rest <= 0) {
@@ -437,7 +602,7 @@ function helpers(g, dt) {
       const v = Math.min(d, 120 * dt)
       const nx = h.x + (h.job.x - h.x) / d * v
       const ny = h.y + (h.job.y - h.y) / d * v
-      h.face = Math.sign(h.job.x - h.x) || 1
+      h.dir = Math.atan2(h.job.x - h.x, h.job.y - h.y)
       h.x = nx
       h.y = ny
       continue
@@ -445,14 +610,19 @@ function helpers(g, dt) {
     const j = h.job
     h.job = null
     if (j.sell) {
-      earn(g, h.v)
-      g.ev.push({ k: 'help', x: h.x, y: h.y - 40, n: h.v })
-      h.n = h.v = 0
+      for (const k in h.load) {
+        // ami a teli pultra már nem fér, azt a nagykereskedő féláron elviszi
+        const fit = Math.min(h.load[k], STOCK_MAX - count(s.stock))
+        if (fit > 0) add(s.stock, k, fit)
+        s.cash += Math.round((h.load[k] - fit) * ITEMS[k].v / 2)
+      }
+      h.load = {}
+      h.n = 0
     }
     else if (ripe(s.cells[j.id][j.i], now)) {
       s.cells[j.id][j.i] = now + growTime(s, BY_ID[j.id].grow)
       h.n++
-      h.v += ITEMS[BY_ID[j.id].item].v
+      add(h.load, BY_ID[j.id].item)
       h.last = BY_ID[j.id].item
     }
   }
@@ -483,7 +653,7 @@ export function away(s, now) {
   const sec = Math.min(4 * 3600, now - s.last)
   s.last = now
   if (!(sec > 60) || !s.up.helper) return 0
-  const crops = s.own.map(id => BY_ID[id]).filter(p => CELLS[p.id])
+  const crops = s.own.map(id => BY_ID[id]).filter(p => s.cells[p.id])
   const avg = crops.reduce((a, p) => a + ITEMS[p.item].v, 0) / crops.length
   const n = Math.round(sec * s.up.helper * avg * 0.06)
   s.coins += n
@@ -495,14 +665,26 @@ export function away(s, now) {
 export function restore(raw, now) {
   try {
     const o = JSON.parse(raw)
-    if (o?.v !== 1 || !Array.isArray(o.own) || !o.own.includes('2,2') || !Number.isFinite(o.coins)) return null
+    if ((o?.v !== 1 && o?.v !== 2) || !Array.isArray(o.own) || !o.own.includes('2,2') || !Number.isFinite(o.coins)) return null
     const base = newState(now)
-    const s = { ...base, ...o, up: { ...base.up, ...o.up }, name: String(o.name ?? '').slice(0, 20) }
+    const s = { ...base, ...o, v: 2, up: { ...base.up, ...o.up }, name: String(o.name ?? '').slice(0, 20) }
     s.own = [...new Set(o.own)].filter(id => BY_ID[id])
+    // az 1. változat mentése: a telkek kész állapotban jönnek át, az állatok új helyre kerülnek
+    if (o.v === 1) {
+      s.shops = { ...s.shops, '2,2': base.shops['2,2'] }
+      for (const id in s.pens) s.pens[id] = { ...s.pens[id], drops: [], animals: Array.from({ length: Math.max(4, s.pens[id].animals.length) }, (_, i) => newAnimal(BY_ID[id], now - 999, i % 4 / 3)) }
+      s.tut = o.tut >= 3 ? 99 : 0
+      s.x = base.x
+      s.y = base.y
+    }
     for (const id of s.own) {
+      if (s.wild[id]) {
+        if (s.wild[id].length !== BUSH) s.wild[id] = Array(BUSH).fill(0)
+        continue
+      }
       const p = BY_ID[id]
       if (CELLS[id] && s.cells[id]?.length !== CELLS[id].length) s.cells[id] = CELLS[id].map(() => 0)
-      if ((p.kind === 'pen' && !s.pens[id]) || (p.kind === 'shop' && !s.shops[id])) return null
+      if ((p.kind === 'pen' && !s.pens[id]) || (p.need && !s.shops[id])) return null
     }
     if (!free(s, s.x, s.y)) {
       s.x = base.x

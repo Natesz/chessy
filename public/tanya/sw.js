@@ -1,6 +1,6 @@
 // Internet nélküli működés. HA BÁRMELYIK FÁJL VÁLTOZIK, a VERSION számot növelni kell!
-const VERSION = 'tanya-3'
-const FILES = ['index.html', 'style.css', 'main.js', 'sim.js', 'draw.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
+const VERSION = 'tanya-4'
+const FILES = ['index.html', 'style.css', 'main.js', 'sim.js', 'view.js', 'models.js', 'look.js', 'three.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()),
 ))

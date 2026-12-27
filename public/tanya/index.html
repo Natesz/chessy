@@ -17,9 +17,12 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="joy" hidden><div id="knob"></div></div>
+<button id="update" hidden>✨ Új verzió! Koppints a frissítéshez</button>
 <div id="hud">
   <div class="top">
-    <div id="coins" class="pill"></div>
+    <div class="purse"><div id="coins" class="pill"></div><div id="gold" class="pill"></div></div>
     <div class="btns">
       <button id="shopBtn" aria-label="Fejlesztések">🛠️</button>
       <button id="menuBtn" aria-label="Menü">☰</button>

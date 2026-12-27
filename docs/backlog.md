@@ -340,3 +340,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 **Státusz:** ✅ Első változat
 
 - `/tanya`: önálló, statikus farmos játék iPhone főképernyőre (`public/tanya`); forrása a testvérmappa `../Tanya/www`, onnan kell átmásolni, és minden változáskor növelni az `sw.js` `VERSION`-t
+- patch-02: 3D-s felújítás (three.js): macheta, szívó, magvetés, kék bálázógép, sorban álló és papírpénzzel fizető vevők, 3D-állatok, „Új verzió” gomb

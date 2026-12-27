@@ -1,12 +1,19 @@
-// Kis Tanya – játékciklus, irányítás, felület, mentés, hang.
-import { away, bagCap, BY_ID, buyUpgrade, count, ITEMS, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, step, UPGRADES, upCost } from './sim.js'
-import { draw, DRESS, em, HAIR, money, person, stick } from './draw.js'
+// Hartyan Farm – játékciklus, irányítás, felület, mentés, hang.
+import { away, bagCap, bushes, BY_ID, buyUpgrade, count, ITEMS, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, standing, step, UPGRADES, upCost } from './sim.js'
+import { DRESS, HAIR, money, person } from './look.js'
+import { createView } from './view.js'
 
 const $ = id => document.getElementById(id)
 const KEY = 'kis-tanya'
 const clock = () => Date.now() / 1000
 const canvas = $('game')
-const ctx = canvas.getContext('2d')
+const view = createView(canvas, $('labels'))
+function icon(k) {
+  const i = document.createElement('img')
+  i.src = view.icons[k]
+  i.alt = ''
+  return i
+}
 
 // ── mentés ──
 function load() {
@@ -19,7 +26,6 @@ function load() {
 }
 let g = newGame(load(), clock())
 g.t = 0
-g.fx = []
 function save() {
   g.s.last = clock()
   try {
@@ -46,7 +52,7 @@ addEventListener('pagehide', () => started && save())
 
 function welcome() {
   const n = away(g.s, clock())
-  if (n) toast(`Amíg nem voltál itt, a segítők ${money(n)} 🪙-t kerestek!`, 4500)
+  if (n) toast(`Amíg nem voltál itt, a segítők ${money(n)} pénzt kerestek!`, 4500)
 }
 
 // ── hang ──
@@ -138,13 +144,30 @@ function input() {
 
 // ── bevezető: lépésről lépésre, nyíllal ──
 const home = BY_ID['2,2']
+const at = n => () => spot(home, n)
+const wheat = { x: home.x - 75, y: home.y + 110 }
+/** A legközelebbi álló bokor a tisztítandó telken. */
+function wildGoal(s) {
+  const id = Object.keys(s.wild)[0]
+  if (!id) return null
+  const d = b => Math.hypot(b.x - s.x, b.y - s.y)
+  return bushes(BY_ID[id]).filter((_, i) => standing(g, id, i)).reduce((a, b) => !a || d(b) < d(a) ? b : a, null)
+}
+const has = (s, k) => s.bag[k] ?? 0
+/** t: szöveg, i: ikon, n: hol tart, at: ide mutat a nyíl, ok: kész */
 const TUT = [
-  { t: 'Húzd az ujjad a képernyőn, és sétálj a búzába!', at: () => ({ x: home.x, y: home.y + 100 }), ok: s => (s.bag.wheat ?? 0) >= 6 || s.earned > 0 },
-  { t: 'Vidd a búzát a piacra, és állj meg az ELADÁS helyen!', at: () => spot(home, 'sell'), ok: s => s.earned >= 8 },
-  { t: 'Arass és adj el, amíg össze nem jön 30 🪙, aztán állj a répás táblára!', at: s => s.coins >= 30 ? pads(s).find(q => q.p.id === '1,2') : null, ok: s => s.own.includes('1,2') },
-  { t: 'Ültess és szedj répát! 120 🪙-ért jöhetnek a tyúkok.', at: s => s.coins >= 120 ? pads(s).find(q => q.p.id === '3,2') : null, ok: s => s.own.includes('3,2') },
-  { t: 'A tyúkok búzát kérnek. Vigyél nekik az etetőhöz!', at: s => (s.bag.wheat ?? 0) > 2 ? spot(BY_ID['3,2'], 'trough') : { x: home.x, y: home.y + 100 }, ok: s => s.pens['3,2']?.food > 3 },
-  { t: 'Szuper! Szedd össze a tojást, és nézd meg a rendeléseket a táblánál.', at: () => spot(home, 'board'), ok: s => s.done > 0 || Object.keys(s.orders[0]?.got ?? {}).length > 0 || Object.keys(s.orders[1]?.got ?? {}).length > 0 },
+  { t: 'Húzd az ujjad, és menj a bozóthoz: a macheta magától vág!', i: 'leaf', n: s => [has(s, 'leaf'), 8], at: () => ({ x: home.x, y: home.y - 242 }), ok: s => has(s, 'leaf') >= 8 || s.shops['2,2'].out > 0 },
+  { t: 'Vidd a lombot a kék géphez!', i: 'leaf', at: at('input'), ok: s => (s.shops['2,2'].in.leaf ?? 0) > 3 || s.shops['2,2'].out > 0 },
+  { t: 'A gép bálát présel. Vedd fel a raklapról!', i: 'bale', n: s => [has(s, 'bale'), 2], at: at('output'), ok: s => has(s, 'bale') >= 2 || count(s.stock) > 0 },
+  { t: 'Vidd a pulthoz, már várnak a vevők!', i: 'bale', at: at('sell'), ok: s => count(s.stock) > 0 || s.cash > 0 },
+  { t: 'Fizettek! Vedd fel a pénzt a pult mellől!', i: 'bill', at: at('cash'), ok: s => s.earned > 0 },
+  { t: 'Arasd le a búzát is, és add el!', i: 'wheat', n: s => [s.coins, 30], at: s => s.cash > 0 ? spot(home, 'cash') : count(s.bag) >= 10 ? spot(home, 'sell') : wheat, ok: s => s.coins >= 30 || s.own.length > 1 },
+  { t: 'Állj a répás körre, és vedd meg a telket!', i: 'carrot', at: s => pads(s).find(q => q.p.id === '1,2'), ok: s => s.own.length > 1 },
+  { t: 'Vágd ki a bozótot az új telken!', i: 'leaf', at: wildGoal, ok: s => !Object.keys(s.wild).length },
+  { t: 'Sétálj végig a földön: Noémi elveti a magot.', i: 'carrot', at: () => BY_ID['1,2'], ok: s => !s.cells['1,2'] || s.cells['1,2'].filter(v => v > 0).length >= 8 },
+  { t: 'Gyűjts pénzt a tyúkokra!', i: '🐔', n: s => [s.coins, 120], at: s => s.coins >= 120 ? pads(s).find(q => q.p.id === '3,2') : null, ok: s => s.own.includes('3,2') },
+  { t: 'Tisztítsd ki a tyúkok helyét is!', i: 'leaf', at: wildGoal, ok: s => !!s.pens['3,2'] },
+  { t: 'A tyúkok búzát kérnek. Vigyél az etetőhöz!', i: 'wheat', at: s => has(s, 'wheat') > 2 ? spot(BY_ID['3,2'], 'trough') : wheat, ok: s => s.pens['3,2']?.food > 3 },
 ]
 
 // ── felület ──
@@ -161,18 +184,24 @@ function toast(t, ms = 2600) {
   clearTimeout(toastT)
   toastT = setTimeout(() => $('toast').classList.remove('on'), ms)
 }
+function withIcon(tag, cls, k, text) {
+  const e = el(tag, cls)
+  e.append(icon(k), text)
+  return e
+}
 const WHO = ['👵', '👨‍🍳', '👧', '🧔', '👩‍🌾', '👴']
 let hudKey = ''
 function hud() {
   const s = g.s
   const tut = started ? TUT[s.tut] : null
-  const key = JSON.stringify([s.coins, s.bag, s.lock, s.up, s.orders, s.tut, s.sound, started])
+  const key = JSON.stringify([s.coins, s.gold, tut?.n?.(s), s.bag, s.lock, s.up, s.orders, s.tut, s.sound, started])
   if (key === hudKey) return
   hudKey = key
-  $('coins').textContent = `🪙 ${money(s.coins)}`
+  $('coins').replaceChildren(icon('bill'), money(s.coins))
+  $('gold').replaceChildren(icon('coin'), money(s.gold))
   const n = count(s.bag)
-  $('bag').replaceChildren(el('span', n >= bagCap(s) ? 'full' : '', `🧺 ${n}/${bagCap(s)}`), ...Object.entries(s.bag).map(([k, v]) => {
-    const b = el('button', s.lock[k] ? 'locked' : '', `${s.lock[k] ? '🔒' : ''}${ITEMS[k].e}${v}`)
+  $('bag').replaceChildren(withIcon('span', n >= bagCap(s) ? 'full' : '', 'basket', `${n}/${bagCap(s)}`), ...Object.entries(s.bag).map(([k, v]) => {
+    const b = withIcon('button', s.lock[k] ? 'locked' : '', k, `${v}${s.lock[k] ? '🔒' : ''}`)
     b.setAttribute('aria-label', `${ITEMS[k].n}: ${v} db${s.lock[k] ? ', nem eladó' : ''}`)
     b.onclick = () => {
       if (s.lock[k]) delete s.lock[k]
@@ -181,15 +210,17 @@ function hud() {
     }
     return b
   }))
-  $('orders').replaceChildren(...(s.tut < 5 ? [] : s.orders).map((o, i) => {
+  $('orders').replaceChildren(...(s.tut < TUT.length ? [] : s.orders).map((o, i) => {
     const c = el('div', 'order')
     c.append(el('span', 'who', WHO[o.who]))
     const w = el('div', 'want')
     for (const [k, v] of Object.entries(o.want)) {
       const got = o.got[k] ?? 0
-      w.append(el('span', got >= v ? 'ok' : '', `${ITEMS[k].e}${got >= v ? '✓' : `${got}/${v}`}`))
+      w.append(withIcon('span', got >= v ? 'ok' : '', k, got >= v ? '✓' : `${got}/${v}`))
     }
-    w.append(el('b', '', `🪙${money(o.pay)}`))
+    const pay = withIcon('b', '', 'bill', money(o.pay))
+    pay.append(icon('coin'), String(o.gold ?? 1))
+    w.append(pay)
     const x = el('button', 'swap', '↻')
     x.setAttribute('aria-label', 'Másik rendelés')
     x.onclick = () => {
@@ -201,11 +232,21 @@ function hud() {
     return c
   }))
   $('tip').hidden = !tut
-  if (tut) $('tip').textContent = tut.t
-  const next = Object.keys(UPGRADES).some(k => s.up[k] < UPGRADES[k].max && s.coins >= upCost(s, k))
-  $('shopBtn').classList.toggle('dot', next && s.tut >= 3)
+  if (tut) {
+    const txt = el('div', '', tut.t)
+    if (tut.n) {
+      const [a, b] = tut.n(s)
+      const bar = el('i')
+      bar.style.setProperty('--p', `${Math.min(100, a / b * 100)}%`)
+      txt.append(bar)
+    }
+    $('tip').replaceChildren(icon(tut.i), txt)
+  }
+  const next = Object.keys(UPGRADES).some(k => s.up[k] < UPGRADES[k].max && s[purse(k)] >= upCost(s, k))
+  $('shopBtn').classList.toggle('dot', next && s.tut >= 6)
 }
 
+const purse = k => UPGRADES[k].gold ? 'gold' : 'coins'
 function openSheet(title, fill) {
   drop()
   $('sheetTitle').textContent = title
@@ -224,8 +265,8 @@ function shopSheet() {
       const r = el('div', 'row')
       const m = el('div', 'grow')
       m.append(el('b', '', u.n), el('small', '', `${u.d} · ${lv}/${u.max}`))
-      const c = el('button', 'buy', done ? '✓ Kész' : `🪙 ${money(upCost(g.s, k))}`)
-      c.disabled = done || g.s.coins < upCost(g.s, k)
+      const c = done ? el('button', 'buy', '✓ Kész') : withIcon('button', 'buy', u.gold ? 'coin' : 'bill', money(upCost(g.s, k)))
+      c.disabled = done || g.s[purse(k)] < upCost(g.s, k)
       c.onclick = () => {
         if (!buyUpgrade(g.s, k)) return
         fanfare()
@@ -242,7 +283,7 @@ $('shopBtn').onclick = shopSheet
 function menuSheet() {
   openSheet('A tanya', (b) => {
     const s = g.s
-    b.append(el('p', '', `${s.own.length}/${PARCELS.length} telek · ${s.done} teljesített rendelés · összesen ${money(s.earned)} 🪙`))
+    b.append(el('p', '', `${s.own.length}/${PARCELS.length} telek · ${s.done} teljesített rendelés · összes bevétel: ${money(s.earned)}`))
     b.append(lookBox())
     const snd = el('button', 'wide', s.sound ? '🔊 Hang: be' : '🔇 Hang: ki')
     snd.onclick = () => {
@@ -252,11 +293,13 @@ function menuSheet() {
     const h = el('details')
     h.append(el('summary', '', '❓ Hogyan játssz?'))
     for (const t of [
-      'Amihez közel mész, azt az emberkéd magától leszedi vagy elülteti.',
-      'Állj meg a táblás négyzeten, ha új telket vennél.',
+      'Bozót közelében Noémi magától vágja a gazt, érett terménynél előveszi a szívót, üres földön elveti a magot.',
+      'A lombból a kék gép szénabálát présel. Az erdő szélén a bozót mindig visszanő.',
+      'Tedd le az árut a pultnál. A vevők feje fölött látod, mit kérnek. A pénzt a pult melletti raklapról vedd fel.',
+      'Ha új telket vennél, állj meg a körben, aztán vágd ki rajta a bozótot.',
       'Az állatok az etetőből esznek. 12 termék után kicsijük születik, telkenként legfeljebb 8 állat lehet.',
-      'A műhelybe a kék helyre vidd a hozzávalót, a sárgáról vedd el a kész árut.',
-      'A rendelés majdnem kétszer annyit fizet, mint a piac.',
+      'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
+      'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és cica vehető.',
       'Koppints egy terményre a kosárban, ha nem akarod eladni.',
     ]) h.append(el('p', '', t))
     const d = el('details')
@@ -332,58 +375,96 @@ function lookBox() {
   return w
 }
 
-// ── események → hang, repülő jelek ──
+// ── események → hang, felirat, részecskék ──
+const pops = []
+function pop(x, y, text, cls = '') {
+  pops.push({ x, y, text, cls, age: 0 })
+  if (pops.length > 12) pops.shift()
+}
+let noise = null
+/** Suhintás és szívás: szűrt zaj. */
+function whoosh(f0, f1, dur, vol) {
+  if (!g.s.sound || ac?.state !== 'running') return
+  if (!noise) {
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
+    const d = noise.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  }
+  const t = ac.currentTime
+  const src = ac.createBufferSource()
+  const f = ac.createBiquadFilter()
+  const v = ac.createGain()
+  src.buffer = noise
+  f.type = 'bandpass'
+  f.frequency.setValueAtTime(f0, t)
+  f.frequency.exponentialRampToValueAtTime(f1, t + dur)
+  v.gain.setValueAtTime(vol, t)
+  v.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  src.connect(f).connect(v).connect(ac.destination)
+  src.start(t, Math.random() * 0.5, dur)
+}
+let lastSuck = 0
+let cashSum = 0
+let cashT = 0
 function events() {
+  let cut = false
   for (const e of g.ev) {
-    if (e.k === 'pick') {
-      g.fx.push({ t: e.t, x: e.x, y: e.y, age: 0, life: 0.38, follow: true })
+    view.event(g, e)
+    if (e.k === 'cut') cut = true
+    else if (e.k === 'pick') {
       tick(420)
+      if (g.tool === 'vac' && g.t - lastSuck > 0.12) {
+        lastSuck = g.t
+        whoosh(500, 1700, 0.2, 0.05)
+      }
     }
-    else if (e.k === 'put') {
-      g.fx.push({ t: e.t, x: e.x, y: e.y, age: 0, life: 0.35, from: true })
-      tick(300)
+    else if (e.k === 'plant') tick(260)
+    else if (e.k === 'put') tick(300)
+    else if (e.k === 'take') tick(520)
+    else if (e.k === 'paid') {
+      pop(e.x, e.y, `+${money(e.n)}`, 'cash')
+      beep(880, 0.1, 0.05, 'triangle')
+      beep(1320, 0.18, 0.05, 'triangle', 0.08)
     }
-    else if (e.k === 'sell') {
-      g.fx.push({ t: e.t, x: e.x, y: e.y, age: 0, life: 0.35, from: true }, { t: `+${e.n}`, x: e.x + Math.random() * 50 - 25, y: e.y - 20, age: 0, life: 0.8, col: '#ffe066' })
+    else if (e.k === 'cash') {
+      cashSum += e.n
+      cashT = g.t
       tick(620)
     }
-    else if (e.k === 'help') g.fx.push({ t: `+${money(e.n)}`, x: e.x, y: e.y, age: 0, life: 1.1, col: '#ffe066' })
     else if (e.k === 'pay') tick(240)
     else if (e.k === 'baby') {
-      g.fx.push({ t: '💕', x: e.x, y: e.y, age: 0, life: 2, size: 30 })
-      toast(`${e.t} Kisállat született!`)
+      pop(e.x, e.y, '💕')
+      toast('Kisállat született!')
       fanfare()
     }
     else if (e.k === 'order') {
-      g.fx.push({ t: `+${money(e.n)} 🪙`, x: e.x, y: e.y - 30, age: 0, life: 1.8, size: 26, col: '#ffe066' })
+      pop(e.x, e.y, `+${money(e.n)}`, 'cash')
+      toast(`Rendelés teljesítve! +${e.gold} aranytallér`)
       fanfare()
     }
     else if (e.k === 'open') {
-      toast(`🎉 Új telek: ${e.t}!`)
+      toast(`Tiéd a telek! Vágd ki rajta a bozótot: ${e.t}`)
+      fanfare()
+      save()
+    }
+    else if (e.k === 'ready') {
+      toast(`🎉 Elkészült: ${e.t}!`)
       fanfare()
       save()
       if (g.s.own.length === PARCELS.length) setTimeout(() => openSheet('🏆 Tiéd az egész völgy!', b => b.append(el('p', '', 'Mind a 25 telket megvetted. Ügyes gazda vagy!'))), 1200)
     }
   }
+  if (cut) whoosh(2600, 700, 0.16, 0.07)
+  // a felvett pénzt egy összegben írja ki
+  if (cashSum && g.t - cashT > 0.2) {
+    pop(g.s.x, g.s.y, `+${money(cashSum)}`, 'cash')
+    cashSum = 0
+  }
   g.ev.length = 0
-  if (g.fx.length > 70) g.fx.splice(0, g.fx.length - 70)
 }
 
 // ── ciklus ──
-let W = 0
-let H = 0
-const cam = { x: g.s.x, y: g.s.y, z: 1 }
-function resize() {
-  const r = Math.min(2.5, devicePixelRatio || 1)
-  W = innerWidth
-  H = innerHeight
-  canvas.width = Math.round(W * r)
-  canvas.height = Math.round(H * r)
-  ctx.setTransform(r, 0, 0, r, 0, 0)
-  cam.z = Math.min(1.7, Math.max(0.72, Math.min(W, H) / 430))
-}
-addEventListener('resize', resize)
-resize()
+addEventListener('resize', view.resize)
 
 let last = performance.now()
 function frame(t) {
@@ -395,8 +476,6 @@ function frame(t) {
   g.now = clock()
   step(g, dt, started ? input() : { x: 0, y: 0 })
   events()
-  for (const f of g.fx) f.age += dt
-  g.fx = g.fx.filter(f => f.age < f.life)
   if (s.up.cat) {
     const c = g.cat ??= { x: s.x - 40, y: s.y + 10, face: 1, go: false }
     const dx = s.x - c.x
@@ -412,12 +491,17 @@ function frame(t) {
   }
   while (started && TUT[s.tut]?.ok(s)) s.tut++
   g.goal = started ? TUT[s.tut]?.at(s) ?? null : null
-  if (started && room(s) <= 0 && !g.goal && s.own.length < 6) g.goal = spot(home, 'sell')
-  const k = 1 - Math.exp(-dt * 7)
-  cam.x += (s.x - cam.x) * k
-  cam.y += (s.y - 20 - cam.y) * k
-  draw(ctx, g, W, H, cam)
-  if (joy.on && $('sheet').hidden) stick(ctx, joy)
+  if (started && !g.goal && s.own.length < 6) {
+    if (Object.keys(s.wild).length) g.goal = wildGoal(s)
+    else if (room(s) <= 0) g.goal = spot(home, has(s, 'leaf') > bagCap(s) / 2 ? 'input' : 'sell')
+  }
+  view.render(g, dt, pops)
+  const show = joy.on && $('sheet').hidden && started
+  $('joy').hidden = !show
+  if (show) {
+    $('joy').style.transform = `translate(${joy.x}px,${joy.y}px)`
+    $('knob').style.transform = `translate(${joy.kx - joy.x}px,${joy.ky - joy.y}px)`
+  }
   hud()
 }
 requestAnimationFrame(frame)
@@ -441,9 +525,18 @@ $('play').onclick = () => {
   wake()
   begin()
 }
-em(ctx, '🌾', -99, -99, 36)
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
+// új verzió: a háttérben letöltődik, aztán egy gombbal lehet átváltani rá
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker
+  const had = !!sw.controller
+  sw.addEventListener('controllerchange', () => had && ($('update').hidden = false))
+  sw.register('./sw.js').then(r => document.addEventListener('visibilitychange', () => !document.hidden && r.update().catch(() => {}))).catch(() => {})
+}
+$('update').onclick = () => {
+  if (started) save()
+  location.reload()
+}
 navigator.storage?.persist?.().catch(() => {})
 // teszteléshez (?teszt a címben)
-if (location.search === '?teszt') window.tanya = { get g() { return g } }
+if (location.search === '?teszt') window.tanya = { get g() { return g }, view }
