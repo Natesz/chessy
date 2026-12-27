@@ -2,14 +2,15 @@
 // így nincs külön jelenet, amit a játékállapottal össze kellene hangolni.
 import { BufferAttribute, CanvasTexture, Color, DirectionalLight, DynamicDrawUsage, Fog, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from './three.js'
 import { ANIMALS, ITEM_PARTS, mk, PARTS } from './models.js'
-import { BABY, bagCap, BARN, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, FOODS, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing, wildBushes } from './sim.js'
+import { BABY, bagCap, BARN, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, FOODS, hash, HOME, HOUSE_DOOR, N, P, PAD_WAIT, PARCELS, pads, reach, ROAD, ROAD_Y, ROWS, spot, standing, wildBushes } from './sim.js'
 import { DRESS, HAIR, money } from './look.js'
+import { drawHouse } from './houseview.js'
 
 const U = 1 / 50 // játékbeli egység → 3D egység
 const { sin, cos, PI, min, max, hypot, floor, ceil, abs, random } = Math
 const lerp = (a, b, k) => a + (b - a) * k
 const turn = (a, b) => Math.atan2(sin(b - a), cos(b - a))
-const TALL = new Set(['wheat', 'corn', 'sunflower', 'tulip'])
+const TALL = new Set(['wheat', 'corn', 'sunflower', 'tulip', 'lavender', 'rose', 'poppy'])
 
 // ── geometriák ──
 const geo = {}
@@ -154,7 +155,7 @@ export function createView(canvas, labelBox) {
 
   // ── talaj: egyetlen nagy festett kép ──
   const WW = N * P
-  const WH = N * P + ROAD
+  const WH = ROWS * P + ROAD
   const gc = document.createElement('canvas')
   const K = 0.8
   gc.width = WW * K
@@ -397,7 +398,7 @@ export function createView(canvas, labelBox) {
     const t = o.t
     const run = o.moving ? sin(t * 12) : 0
     const bob = o.moving ? abs(cos(t * 12)) * 0.07 : sin(t * 2.2) * 0.012
-    const base = M(o.x, bob, o.z, o.dir, o.moving ? 0.1 : 0, 0, o.s ?? 1)
+    const base = M(o.x, bob + (o.y ?? 0), o.z, o.dir, o.moving ? 0.1 : 0, 0, o.s ?? 1)
     let yaw = run * 0.12
     let r = [-run * 0.9, 0.12]
     let l = [run * 0.9, -0.12]
@@ -417,9 +418,15 @@ export function createView(canvas, labelBox) {
       r = [-1.1 + sin(t * 13) * 0.7, 0.3]
       l = [-0.7, 0.3]
     }
+    else if (o.pose === 'wash') {
+      r = [-1.2 + sin(t * 9) * 0.25, 0.1 + cos(t * 9) * 0.2]
+      l = [-1.2 - sin(t * 9) * 0.25, 0.1 + cos(t * 9) * 0.2]
+    }
+    else if (o.pose === 'sit') r = l = [-0.7, 0.05]
     else if (o.pose === 'carry') r = l = [-1.15, 0]
-    on('leg', base, -0.1, 0.42, 0, 1, 0, run * 0.85, 0, o.pants)
-    on('leg', base, 0.1, 0.42, 0, 1, 0, -run * 0.85, 0, o.pants)
+    const sit = o.pose === 'sit' ? -1.35 : 0
+    on('leg', base, -0.1, 0.42, 0, 1, 0, sit + run * 0.85, 0, o.pants)
+    on('leg', base, 0.1, 0.42, 0, 1, 0, sit - run * 0.85, 0, o.pants)
     const body = new Matrix4().multiplyMatrices(base, M(0, 0, 0, yaw))
     const flower = o.top === 'virag'
     const top = flower ? '#fffdf8' : o.top
@@ -730,6 +737,7 @@ export function createView(canvas, labelBox) {
   let slow = 0
   let heading = 0
   let popId = 0
+  let place = 'farm'
   function resize() {
     W = innerWidth
     H = innerHeight
@@ -746,18 +754,26 @@ export function createView(canvas, labelBox) {
   /** pops: felugró feliratok [{ x, y, text, cls, age }] – a lejártakat kiveszi a listából */
   function render(g, dt, pops = []) {
     const s = g.s
-    paint(s)
-    const px = s.x * U
-    const pz = s.y * U
+    const inHouse = g.place === 'house'
+    if (g.place !== place) {
+      // helyszínváltás: a kamera ugrik, a repülő dolgok eltűnnek
+      place = g.place
+      camReady = false
+      parts = []
+      ground.visible = !inHouse
+    }
+    if (!inHouse) paint(s)
+    const px = (inHouse ? (g.focus ?? g.home).x : s.x) * U
+    const pz = (inHouse ? (g.focus ?? g.home).y : s.y) * U
     // kamera: álló telefonon kb. 8,6 egység széles rész látszik; g.photo: közeli kép az ikonhoz
     const half = Math.tan(cam.fov * PI / 360)
     const dist = g.photo?.dist ?? max(15, min(30, 8.6 / (2 * half * cam.aspect)))
     const k = camReady ? 1 - Math.exp(-dt * 6) : 1
     camReady = true
-    const tilt = g.photo?.tilt ?? 0.79
+    const tilt = g.photo?.tilt ?? (inHouse ? 0.98 : 0.79)
     const eye = g.photo?.y ?? 0.4
     look.x = lerp(look.x, px, g.photo ? 1 : k)
-    look.z = lerp(look.z, pz - (g.photo ? 0 : 0.6), g.photo ? 1 : k)
+    look.z = lerp(look.z, pz - (g.photo ? 0 : inHouse ? -(g.panel ?? 0) : 0.6), g.photo ? 1 : k)
     cam.position.set(look.x, sin(tilt) * dist + eye, look.z + cos(tilt) * dist)
     cam.lookAt(look.x, eye, look.z)
     cam.updateMatrixWorld()
@@ -777,6 +793,15 @@ export function createView(canvas, labelBox) {
     const y1 = look.z / U + max(15, dist) * 19
     const seen = p => p.x + P / 2 > x0 && p.x - P / 2 < x1 && p.y + P / 2 > y0 && p.y - P / 2 < y1
 
+    if (inHouse) drawHouse(api, g, dt, g.preview)
+    else farm(g, dt, { s, px, pz, x0, x1, y0, y1, seen })
+    particles(dt)
+    popups(dt, pops)
+    finish(dt, g)
+  }
+  const api = { put, on, add, M, person, animal, label, fly, heart }
+
+  function farm(g, dt, { s, px, pz, x0, x1, y0, y1, seen }) {
     // Noémi
     const age = g.now - g.toolT
     g.pose = g.tool === 'machete' ? (g.chopping ? 'machete' : null) : age < 0.45 ? g.tool : null
@@ -819,6 +844,8 @@ export function createView(canvas, labelBox) {
       const can = s.coins >= q.left
       const f = 1 - q.left / q.p.price
       put('disc', q.x * U, 0.015, q.y * U, 1.7, 0, 0, 0, can ? '#ffe04a' : '#ffffff')
+      // várakozás közben telik a kör: csak utána fizet
+      if (g.padT > 0 && g.padT < PAD_WAIT && hypot(q.x - s.x, q.y - s.y) < 46) put('disc', q.x * U, 0.045, q.y * U, 1.7 * g.padT / PAD_WAIT, 0, 0, 0, '#ff9d1e')
       if (f > 0) put('disc', q.x * U, 0.03, q.y * U, 1.7 * Math.sqrt(f), 0, 0, 0, '#3fcf4a')
       put('ring', q.x * U, 0.03, q.y * U, 1.7 + (can ? sin(g.t * 5) * 0.08 : 0), 0, 0, 0, can ? '#ffc928' : '#ffffff')
       label(`p${q.p.id}`, q.x * U, 0.35, q.y * U + 0.55, can ? 'pad can' : 'pad', [q.p.kind === 'pen' ? q.p.animal : q.p.item, 'bill', money(q.left)])
@@ -839,7 +866,12 @@ export function createView(canvas, labelBox) {
       const p = BY_ID[id]
       label(`w${id}`, p.x * U, 1.7, p.y * U, 'prog', ['leaf', s.wild[id].reduce((n, v) => n + v, 0) / s.wild[id].length, p.kind === 'pen' ? p.animal : p.item])
     }
-    particles(dt)
+    const d = HOUSE_DOOR
+    put('ring', d.x * U, 0.03, d.y * U, 0.95 + sin(g.t * 3) * 0.04, 0, 0, 0, '#ffb3c8')
+    label('housedoor', d.x * U, 0.45, d.y * U, 'pad', ['🏠'])
+  }
+
+  function popups(dt, pops) {
     for (let i = pops.length - 1; i >= 0; i--) {
       const q = pops[i]
       q.age += dt
@@ -848,6 +880,9 @@ export function createView(canvas, labelBox) {
       else label(q.id, q.x * U, 1.9 + q.age * 1.1, q.y * U, `pop ${q.cls}`, q.cls === 'cash' ? ['bill', q.text] : [q.text], min(1, q.age * 7) * min(1, (1.1 - q.age) * 4))
     }
 
+  }
+
+  function finish(dt, g) {
     for (const key in batch) {
       const { mesh, n } = batch[key]
       mesh.count = n

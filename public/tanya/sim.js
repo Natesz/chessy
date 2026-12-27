@@ -1,7 +1,10 @@
 // Hartyan Farm – a játék szabályai (rajzolás és böngésző nélkül, így Node-ban is mérhető az egyensúly).
 
+import { cleanHouse, newHome, newHouse, stepHouse } from './house.js'
+
 export const P = 520 // egy telek oldala
-export const N = 5 // 5 × 5 telek
+export const N = 5 // 5 oszlop
+export const ROWS = 6 // 6 sor
 export const ROAD = 200 // a 3. és 4. sor közti út szélessége: ezen jönnek a vevők
 export const ROAD_Y = 3 * P
 
@@ -31,6 +34,11 @@ export const ITEMS = {
   grape: { e: '🍇', n: 'szőlő', v: 105 },
   juice: { e: '🧃', n: 'szőlőlé', v: 390 },
   tulip: { e: '🌷', n: 'tulipán', v: 135 },
+  lavender: { e: '🪻', n: 'levendula', v: 52 },
+  cherry: { e: '🍒', n: 'cseresznye', v: 58 },
+  rose: { e: '🌹', n: 'rózsa', v: 78 },
+  poppy: { e: '🌺', n: 'pipacs', v: 88 },
+  peach: { e: '🍑', n: 'barack', v: 105 },
   cake: { e: '🍰', n: 'sajttorta', v: 460 },
   pie: { e: '🥧', n: 'tökös pite', v: 420 },
   scarf: { e: '🧣', n: 'lámasál', v: 650 },
@@ -42,7 +50,7 @@ const shop = (c, r, item, price, grow, name, need) => ({ c, r, kind: 'shop', ite
 
 /** Mit eszik (az olcsóbb elöl: abból fogy először). */
 const GRAIN = ['wheat', 'carrot', 'corn']
-export const FOODS = { '🐔': GRAIN, '🐑': GRAIN, '🐄': GRAIN, '🐖': GRAIN, '🦆': GRAIN, '🐝': ['apple', 'sunflower', 'tulip'], '🦙': [...GRAIN, 'tulip'] }
+export const FOODS = { '🐔': GRAIN, '🐑': GRAIN, '🐄': GRAIN, '🐖': GRAIN, '🦆': GRAIN, '🐝': ['apple', 'lavender', 'sunflower', 'poppy', 'tulip'], '🦙': [...GRAIN, 'tulip'] }
 
 export const PARCELS = [
   { c: 2, r: 2, kind: 'home', item: 'wheat', price: 0, grow: 8, name: 'Otthon', need: { leaf: 2 }, make: 'bale', makeT: 1.6 },
@@ -66,9 +74,15 @@ export const PARCELS = [
   pen(3, 0, 'feather', 77000, 34, 'Kacsaudvar', '🦆', 'corn'),
   field(1, 4, 'grape', 98000, 40, 'Szőlőskert'),
   shop(3, 4, 'juice', 125000, 6, 'Szőlőprés', { grape: 2 }),
-  field(0, 0, 'tulip', 155000, 44, 'Tulipánmező'),
+  field(0, 0, 'tulip', 60000, 44, 'Tulipánmező'),
   shop(4, 0, 'cake', 190000, 7, 'Cukrászda', { cheese: 1, strawberry: 2 }),
   shop(0, 4, 'pie', 235000, 7, 'Piteműhely', { pumpkin: 2, flour: 1 }),
+  // a déli virágos sor
+  field(2, 5, 'lavender', 9000, 26, 'Levendulamező'),
+  field(1, 5, 'cherry', 16000, 28, 'Cseresznyés', true),
+  field(3, 5, 'rose', 28000, 32, 'Rózsakert'),
+  field(0, 5, 'poppy', 40000, 34, 'Pipacsmező'),
+  field(4, 5, 'peach', 55000, 36, 'Barackos', true),
   pen(4, 4, 'scarf', 300000, 45, 'Lámakert', '🦙', 'tulip'),
 ].map(p => ({ ...p, id: `${p.c},${p.r}`, x: (p.c + 0.5) * P, y: (p.r + 0.5) * P + (p.r > 2 ? ROAD : 0), ...(p.kind === 'shop' ? { make: p.item, makeT: p.grow } : {}) }))
 
@@ -145,7 +159,7 @@ export function newState(now) {
     v: 2, coins: 0, gold: 0, cash: 0, stock: {}, wild: {}, earned: 0, name: '', hair: 0, dress: 0, sound: true,
     x: 2.5 * P, y: 2.5 * P - 20, own: [], paid: {}, cells: {}, pens: {}, shops: {},
     bag: {}, lock: {}, up: { bag: 0, shoe: 0, reach: 0, soil: 0, helper: 0, tool: 0, cat: 0 },
-    orders: [], done: 0, tut: 0, love: 0, last: now,
+    orders: [], done: 0, tut: 0, love: 0, last: now, house: newHouse(),
   }
   openParcel(s, '2,2')
   finishParcel(s, '2,2', now)
@@ -199,7 +213,9 @@ export function pads(s) {
     if (s.own.includes(p.id)) continue
     for (const [dc, dr] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
       if (!s.own.includes(`${p.c + dc},${p.r + dr}`)) continue
-      out.push({ p, x: p.x + dc * (P / 2 + 45), y: p.y + dr * (P / 2 + 45), left: p.price - (s.paid[p.id] ?? 0) })
+      // a karám alatti körnél arrébb tesszük, hogy etetés közben ne lehessen véletlenül rálépni
+      const side = dr === -1 && BY_ID[`${p.c},${p.r - 1}`].kind === 'pen' ? 140 : 0
+      out.push({ p, x: p.x + side + dc * (P / 2 + 45), y: p.y + dr * (P / 2 + 45), left: p.price - (s.paid[p.id] ?? 0) })
       break
     }
   }
@@ -249,12 +265,14 @@ function solids(s) {
 }
 
 /** A világ, amit nem mentünk: segítők, átmeneti számlálók, események a rajzolónak. */
-export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0, atesz: { ph: 'away', t: 60, x: 0, y: 0, dir: 0, moving: false, load: {}, say: '' } })
+export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0, atesz: { ph: 'away', t: 60, x: 0, y: 0, dir: 0, moving: false, load: {}, say: '' }, place: 'farm', home: newHome(), padT: 0, doorLock: true })
 
 export function step(g, dt, inp) {
   const s = g.s
   s.love = Math.max(0, s.love - dt)
-  const busy = barn(g, dt)
+  const away = g.place === 'house'
+  if (away) stepHouse(g, dt, inp, g.atesz.ph !== 'away')
+  const busy = barn(g, dt, away) ?? (away ? 'in' : null)
   if (busy) inp = { x: 0, y: 0 }
   // ── mozgás ──
   const len = Math.hypot(inp.x, inp.y)
@@ -286,7 +304,8 @@ export function step(g, dt, inp) {
     g.act -= 0.06
     handle(g)
   }
-  if (!busy && g.still > 0.15) payPad(g, dt)
+  if (busy || !payPad(g, dt)) g.padT = 0
+  if (!busy) door(g)
   if (s.up.cat) dog(g, dt)
   helpers(g, dt)
   while (s.orders.length < 2) s.orders.push(newOrder(s))
@@ -346,8 +365,10 @@ const any = l => l[Math.floor(Math.random() * l.length)]
  * és Noémi egy percig gyorsabb, messzebbről és duplán szed, több fér nála.
  * Visszaadja, foglalt-e a játékos: 'walk' = magától lépked, 'in' = bent van.
  */
-function barn(g, dt) {
+function barn(g, dt, hold) {
   const { s, atesz: a } = g
+  // amíg Noémi a házban van, Atesz nem indul a pajtához
+  if (hold && a.ph === 'away') return null
   a.t -= dt
   const to = (o, q, v) => {
     const d = dist(o, q)
@@ -379,7 +400,7 @@ function barn(g, dt) {
   else if (a.ph === 'wait') {
     const d = dist(a, s)
     a.dir = d < 260 ? Math.atan2(s.x - a.x, s.y - a.y) : 0
-    if (d < 58) next('go', 3)
+    if (d < 58 && !hold) next('go', 3)
     else if (a.t <= 0) next('leave')
   }
   else if (a.ph === 'go') {
@@ -771,17 +792,41 @@ function deliver(g, p) {
   }
 }
 
+export const PAD_WAIT = 1.2
+/** A farmház ajtaja előtt megállva bemegy a házba. */
+export const HOUSE_DOOR = { x: HOME.x - 160, y: HOME.y - 85 }
+function door(g) {
+  const d = dist(HOUSE_DOOR, g.s)
+  if (d > 60) g.doorLock = false
+  if (g.doorLock || d > 32 || g.still < 0.35) return
+  g.place = 'house'
+  Object.assign(g.home, { x: 300, y: 55, dir: 0, still: 0, doing: null })
+  g.ev.push({ k: 'enter' })
+}
+export function leaveHouse(g) {
+  g.place = 'farm'
+  g.doorLock = true
+  g.still = 0
+  Object.assign(g.s, HOUSE_DOOR)
+  g.dir = 0
+  g.ev.push({ k: 'leave' })
+}
+
 function payPad(g, dt) {
   const s = g.s
-  const q = pads(s).find(q => dist(q, s) < 46)
-  if (!q || s.coins <= 0) return
-  const n = Math.min(s.coins, q.left, Math.max(1, Math.ceil(q.p.price * dt / 1.3)))
+  // csak akkor fizet, ha a teljes ár megvan, és egy kicsit várt a körben: véletlenül semmit nem visz el
+  const q = g.still > 0.15 && pads(s).find(q => dist(q, s) < 46)
+  if (!q || s.coins < q.left) return false
+  g.padT += dt
+  if (g.padT < PAD_WAIT) return true
+  const n = Math.min(s.coins, q.left, Math.max(1, Math.ceil(q.p.price * dt / 0.8)))
   s.coins -= n
   s.paid[q.p.id] = (s.paid[q.p.id] ?? 0) + n
   g.ev.push({ k: 'pay', x: q.x, y: q.y })
-  if (q.left - n > 0) return
+  if (q.left - n > 0) return true
   openParcel(s, q.p.id)
   g.ev.push({ k: 'open', x: q.p.x, y: q.p.y, t: q.p.name })
+  return false
 }
 
 export function buyUpgrade(s, k) {
@@ -888,6 +933,7 @@ export function restore(raw, now) {
     if ((o?.v !== 1 && o?.v !== 2) || !Array.isArray(o.own) || !o.own.includes('2,2') || !Number.isFinite(o.coins)) return null
     const base = newState(now)
     const s = { ...base, ...o, v: 2, up: { ...base.up, ...o.up }, name: String(o.name ?? '').slice(0, 20) }
+    s.house = cleanHouse(o.house)
     s.love = Math.min(LOVE, Math.max(0, Number(o.love) || 0))
     s.own = [...new Set(o.own)].filter(id => BY_ID[id])
     // az 1. változat mentése: a telkek kész állapotban jönnek át, az állatok új helyre kerülnek

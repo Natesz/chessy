@@ -1,5 +1,6 @@
 // Hartyan Farm – játékciklus, irányítás, felület, mentés, hang.
-import { away, bagCap, BY_ID, buyUpgrade, count, ITEMS, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, standing, step, UPGRADES, upCost, wildBushes } from './sim.js'
+import { AREAS, buyDeco, COLORS, decoCost, EXIT, EXT, FLOORS, FURN, roomAt, ROOMS } from './house.js'
+import { away, bagCap, BY_ID, buyUpgrade, count, ITEMS, leaveHouse, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, standing, step, UPGRADES, upCost, wildBushes } from './sim.js'
 import { DRESS, HAIR, money, person } from './look.js'
 import { createView } from './view.js'
 
@@ -194,7 +195,7 @@ let hudKey = ''
 function hud() {
   const s = g.s
   const tut = started ? TUT[s.tut] : null
-  const key = JSON.stringify([s.coins, s.gold, tut?.n?.(s), s.bag, s.lock, s.up, s.orders, s.tut, s.sound, started, Math.ceil(s.love)])
+  const key = JSON.stringify([s.coins, s.gold, tut?.n?.(s), s.bag, s.lock, s.up, s.orders, s.tut, s.sound, started, Math.ceil(s.love), g.place])
   if (key === hudKey) return
   hudKey = key
   $('coins').replaceChildren(icon('bill'), money(s.coins))
@@ -210,6 +211,18 @@ function hud() {
     }
     return b
   }))
+  const inHouse = g.place === 'house'
+  $('shopBtn').textContent = inHouse ? '🎨' : '🛠️'
+  $('shopBtn').setAttribute('aria-label', inHouse ? 'Szépítés' : 'Fejlesztések')
+  if (inHouse) {
+    const b = el('button', 'back', '🌾 Vissza a farmra')
+    b.onclick = goFarm
+    $('orders').replaceChildren(b)
+    $('bag').replaceChildren(...(s.love > 0 ? [el('span', '', `💗 ${Math.ceil(s.love)}`)] : []))
+    $('tip').hidden = true
+    $('shopBtn').classList.remove('dot')
+    return
+  }
   $('orders').replaceChildren(...(s.tut < TUT.length ? [] : s.orders).map((o, i) => {
     const c = el('div', 'order')
     c.append(el('span', 'who', WHO[o.who]))
@@ -278,7 +291,100 @@ function shopSheet() {
     }
   })
 }
-$('shopBtn').onclick = shopSheet
+$('shopBtn').onclick = () => g.place === 'house' ? $('deco').hidden ? openDeco() : closeDeco() : shopSheet()
+
+// ── ház: festés és berendezés ──
+const deco = { room: 'nappali', kind: 'wall', id: 'nappali', v: 0 }
+function goFarm() {
+  closeDeco()
+  leaveHouse(g)
+}
+function closeDeco() {
+  $('deco').hidden = true
+  g.preview = g.focus = null
+  g.panel = 0
+}
+function openDeco() {
+  drop()
+  pickRoom(roomAt(g.s.house, g.home.x, g.home.y))
+}
+function pickRoom(r) {
+  deco.room = r
+  if (r === 'kert') pickItem('furn', 'hinta')
+  else pickItem('wall', r)
+}
+function pickItem(kind, id) {
+  const h = g.s.house
+  const f = FURN.find(f => f.id === id)
+  deco.kind = kind
+  deco.id = id
+  deco.v = kind === 'ext' ? h.ext ?? 'dolgozo' : kind === 'furn' ? h.own[id] ?? f.color ?? 0 : h[kind][id] ?? 0
+  // a kamera arra a helyre néz, amit éppen szépítünk
+  const a = AREAS.find(a => a.id === (kind === 'ext' ? 'ext' : deco.room))
+  g.focus = kind === 'furn' ? { x: f.x, y: f.y } : { x: (a.x0 + a.x1) / 2, y: (a.y0 + a.y1) / 2 }
+  drawDeco()
+}
+function drawDeco() {
+  const s = g.s
+  const h = s.house
+  const { room, kind, id, v } = deco
+  g.preview = { kind, id, v }
+  g.panel = 3.2
+  const head = el('header')
+  const x = el('button', '', '✕')
+  x.setAttribute('aria-label', 'Szépítés bezárása')
+  x.onclick = closeDeco
+  head.append(el('h2', '', `🎨 ${room === 'ext' && h.ext ? EXT[h.ext].n : ROOMS[room]}`), x)
+  const chip = (text, sel, fn, cls = '') => {
+    const b = el('button', `${cls}${sel ? ' sel' : ''}`, text)
+    b.onclick = fn
+    return b
+  }
+  const rooms = el('div', 'chips')
+  for (const r in ROOMS) if (r !== 'ext' || h.ext) rooms.append(chip(r === 'ext' ? EXT[h.ext].n : ROOMS[r], r === room, () => pickRoom(r)))
+  const things = el('div', 'chips')
+  if (room !== 'kert') things.append(chip('🖌️ Fal', kind === 'wall', () => pickItem('wall', room)), chip('🟫 Padló', kind === 'floor', () => pickItem('floor', room)))
+  for (const f of FURN) if (f.room === room) things.append(chip(`${f.e} ${f.n}`, kind === 'furn' && id === f.id, () => pickItem('furn', f.id), h.own[f.id] === undefined ? 'new' : ''))
+  if (room === 'kert' || room === 'ext') things.append(chip('🔨 Hozzáépítés', kind === 'ext', () => pickItem('ext', 'ext'), h.ext ? '' : 'new'))
+  const opts = el('div', 'chips')
+  const set = (n) => {
+    deco.v = n
+    drawDeco()
+  }
+  const f = FURN.find(f => f.id === id)
+  if (kind === 'ext') for (const k in EXT) opts.append(chip(`${EXT[k].e} ${EXT[k].n}`, k === v, () => set(k)))
+  else if (kind === 'floor') FLOORS.forEach((q, i) => opts.append(chip(q.n, i === v, () => set(i))))
+  else if (kind === 'wall' || f.color !== null) {
+    COLORS.forEach((c, i) => {
+      const b = chip('', i === v, () => set(i), 'swatch')
+      b.style.background = c
+      b.setAttribute('aria-label', `${i + 1}. szín`)
+      opts.append(b)
+    })
+  }
+  const cost = decoCost(h, kind, id, v)
+  const verb = kind === 'wall' ? 'Kifestem' : kind === 'floor' ? 'Leburkolom' : kind === 'ext' ? 'Megépítem' : h.own[id] === undefined ? 'Megveszem' : 'Átfestem'
+  const go = cost ? withIcon('button', 'wide go', 'bill', `${verb}: ${money(cost)}`) : el('button', 'wide', '✓ Ez már ilyen')
+  go.disabled = !cost || s.coins < cost
+  if (cost && s.coins < cost) go.append(` (van: ${money(s.coins)})`)
+  go.onclick = () => {
+    if (!buyDeco(s, kind, id, v)) return
+    fanfare()
+    save()
+    drawDeco()
+  }
+  // a sorok görgetése ne ugorjon vissza minden koppintásnál
+  const old = [...$('deco').querySelectorAll('.chips')].map(c => c.scrollLeft)
+  const same = $('deco').dataset.room === room
+  $('deco').dataset.room = room
+  $('deco').replaceChildren(head, rooms, things, opts, go)
+  $('deco').hidden = false
+  ;[rooms, things, opts].forEach((c, i) => {
+    if (i === 0 || same) c.scrollLeft = old[i] ?? 0
+    const sel = c.querySelector('.sel')
+    if (sel && (sel.offsetLeft < c.scrollLeft || sel.offsetLeft + sel.offsetWidth > c.scrollLeft + c.clientWidth)) c.scrollLeft = sel.offsetLeft - 60
+  })
+}
 
 function menuSheet() {
   openSheet('A tanya', (b) => {
@@ -301,6 +407,8 @@ function menuSheet() {
       'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
       'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és tacskó vehető.',
       'A tacskó veled jön, és séta közben néha pénzt vagy aranytallért kapar ki a földből.',
+      'Állj meg a farmház ajtaja előtti 🏠 körben, és bemehetsz a házba. Ott a 🎨 gombbal festhetsz, burkolhatsz és bútorozhatsz.',
+      'A házban a zöld köröknél pár másodperc alatt elvégezhetsz egy-egy házimunkát, ezért pénz és néha aranytallér jár. A hintára rá lehet ülni.',
       'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála. Utána néha beáll aratni is.',
       'Koppints egy terményre a kosárban, ha nem akarod eladni.',
     ]) h.append(el('p', '', t))
@@ -408,7 +516,43 @@ function whoosh(f0, f1, dur, vol) {
 let lastSuck = 0
 let cashSum = 0
 let cashT = 0
+function houseEvents() {
+  for (const e of g.home.ev) {
+    if (e.k === 'heart') {
+      view.event(g, e)
+      beep(520 + Math.random() * 260, 0.16, 0.035, 'triangle')
+    }
+    else if (e.k === 'love') {
+      view.event(g, e)
+      toast('💗 Noémi feltöltődött! Egy percig minden gyorsabb a farmon.', 4000)
+      fanfare()
+    }
+    else if (e.k === 'chore') {
+      pop(e.x, e.y, `+${money(e.n)}`, 'cash')
+      if (e.gold) toast('✨ Ragyog a ház! +1 aranytallér')
+      beep(700, 0.1, 0.05, 'triangle')
+      beep(1050, 0.16, 0.05, 'triangle', 0.09)
+      save()
+    }
+  }
+  g.home.ev.length = 0
+}
+let seenHouse = false
 function events() {
+  if (g.ev.some(e => e.k === 'enter')) {
+    drop()
+    if (!seenHouse) toast(Object.keys(g.s.house.own).length ? 'Üdv itthon! 🏠' : 'Üdv itthon! 🏠 A 🎨 gombbal kezdheted a felújítást.', 4000)
+    seenHouse = true
+  }
+  if (g.place === 'house') {
+    // a farm közben megy tovább, de innen nem látszik
+    houseEvents()
+    g.ev.length = 0
+    // a kerti körben megállva vissza a farmra
+    const m = g.home
+    if (m.still > 0.4 && $('deco').hidden && Math.hypot(m.x - EXIT.x, m.y - EXIT.y) < 30) goFarm()
+    return
+  }
   let cut = false
   for (const e of g.ev) {
     view.event(g, e)
@@ -465,7 +609,7 @@ function events() {
       toast(`🎉 Elkészült: ${e.t}!`)
       fanfare()
       save()
-      if (g.s.own.length === PARCELS.length) setTimeout(() => openSheet('🏆 Tiéd az egész völgy!', b => b.append(el('p', '', 'Mind a 25 telket megvetted. Ügyes gazda vagy!'))), 1200)
+      if (g.s.own.length === PARCELS.length) setTimeout(() => openSheet('🏆 Tiéd az egész völgy!', b => b.append(el('p', '', `Mind a ${PARCELS.length} telket megvetted. Ügyes gazda vagy!`))), 1200)
     }
   }
   if (cut) whoosh(2600, 700, 0.16, 0.07)
