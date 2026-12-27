@@ -81,7 +81,7 @@ export const UPGRADES = {
   soil: { e: '💧', n: 'Öntözés', d: 'minden 8%-kal gyorsabban nő', max: 6, base: 400, mul: 4 },
   helper: { e: '🧑‍🌾', n: 'Segítő', d: 'magától arat és elad', max: 6, base: 700, mul: 4.2 },
   tool: { e: '🗡️', n: 'Jobb szerszámok', d: 'szélesebben vág és szív', max: 5, base: 3, mul: 1.7, gold: true },
-  cat: { e: '🐈', n: 'Cica', d: 'mindenhová elkísér', max: 1, base: 5, mul: 1, gold: true },
+  cat: { e: '🐕', n: 'Tacskó', d: 'elkísér, és néha kincset kapar ki', max: 1, base: 5, mul: 1, gold: true },
 }
 export function upCost(s, k) {
   const c = UPGRADES[k].base * UPGRADES[k].mul ** s.up[k]
@@ -287,8 +287,36 @@ export function step(g, dt, inp) {
     handle(g)
   }
   if (!busy && g.still > 0.15) payPad(g, dt)
+  if (s.up.cat) dog(g, dt)
   helpers(g, dt)
   while (s.orders.length < 2) s.orders.push(newOrder(s))
+}
+
+/** Tacskó (a mentésben a neve maradt cat): követ, és séta közben időnként kikapar egy kis pénzt vagy aranytallért. */
+function dog(g, dt) {
+  const s = g.s
+  const c = g.cat ??= { x: s.x - 40, y: s.y + 10, go: false, dig: 0, next: 40 }
+  if (c.dig > 0) {
+    c.go = false
+    c.dig -= dt
+    if (c.dig > 0) return
+    c.next = 60 + Math.random() * 40
+    const gold = Math.random() < 0.3 ? 1 : 0
+    const n = gold ? 0 : 5 + 3 * Math.max(...makeable(s).map(k => ITEMS[k].v))
+    s.gold += gold
+    earn(g, n)
+    g.ev.push({ k: 'dig', x: c.x, y: c.y, n, gold })
+    return
+  }
+  const dx = s.x - c.x
+  const dy = s.y + 8 - c.y
+  c.go = Math.hypot(dx, dy) > 52
+  if (!c.go) return
+  const v = Math.min(1, dt * 2.6)
+  c.x += dx * v
+  c.y += dy * v
+  c.next -= dt
+  if (c.next <= 0) c.dig = 1.6
 }
 
 /**

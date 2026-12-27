@@ -319,6 +319,7 @@ export function createView(canvas, labelBox) {
     else if (e.k === 'cash') arc('bill', [x + random() - 0.5, 0.35, z + random() * 0.6 - 0.3], toBack, { life: 0.34, h: 0.9 })
     else if (e.k === 'pay') arc('bill', toBack(), [x, 0.05, z], { life: 0.35 })
     else if (e.k === 'order') for (let i = 0; i < 9; i++) arc(i < (e.gold ?? 1) ? 'coin' : 'bill', [x, 0.9, z], toBack, { life: 0.6 + i * 0.05, h: 1.8, age: -i * 0.05 })
+    else if (e.k === 'dig') for (let i = 0; i < (e.gold ? 1 : 4); i++) arc(e.gold ? 'coin' : 'bill', [x, 0.15, z], toBack, { life: 0.7 + i * 0.05, h: 1.6, age: -i * 0.05 })
     else if (e.k === 'heart') for (let i = 0; i < 5; i++) heart(x + (random() - 0.5) * 2, 0.9 + random() * 1.8, z + 0.95)
     else if (e.k === 'love') for (let i = 0; i < 16; i++) heart(x + (random() - 0.5) * 1.6, 0.5 + random(), z + random() * 0.5)
     else if (e.k === 'baby' || e.k === 'open') burst('daisy', 14, x, 0.6, z, 3.4, { life: 1.1 })
@@ -490,7 +491,7 @@ export function createView(canvas, labelBox) {
     on(`body${kind}`, base, 0, 0, 0)
     m.legs.forEach(([x, z], j) => on(`leg${kind}`, base, x, m.legH, z, 1, 0, step * (j % 3 ? 0.6 : -0.6)))
     // legelészés, csipegetés
-    const eat = !go && !bee ? max(0, sin(t * 0.9)) : 0
+    const eat = a.dig > 0 ? 1 : !go && !bee ? max(0, sin(t * 0.9)) : 0
     const peck = kind === '🐔' || kind === '🦆' ? eat * (0.6 + 0.6 * abs(sin(t * 7))) : eat * (0.85 + sin(t * 6) * 0.05)
     const [x, y, z] = m.head.at
     if (bee) on(`head${kind}`, base, x, y, z, 1, 0, 0, sin(g.t * 70) * 0.35)
@@ -803,7 +804,12 @@ export function createView(canvas, labelBox) {
       const body = person({ x: h.x * U, z: h.y * U, dir: h.dir, t: g.t + h.i, moving: h.moving, top: '#5b7fae', pants: '#3d5a8a', hair: HAIR[(h.i + 1) % 5], long: h.i % 2, hat: 'straw', band: LOOKS[h.i % 7], apron: true })
       load(body, h.load, 10, g.t)
     }
-    if (g.cat) animal('cat', g.cat, g, 0, false, g.cat.go ? s.x : g.cat.x, g.cat.go ? s.y : g.cat.y)
+    if (g.cat) {
+      const c = g.cat
+      animal('cat', c, g, 0, false, c.go ? s.x : c.x, c.go ? s.y : c.y)
+      // kaparás: repül a föld
+      if (c.dig > 0 && random() < dt * 26) fly({ key: 'clod', mode: 'fall', x: c.x * U, y: 0.12, z: c.y * U, vx: (random() - 0.5) * 2, vy: 1.6 + random() * 1.4, vz: (random() - 0.5) * 2, s: 1 + random() * 0.6, life: 0.6 })
+    }
 
     for (const q of pads(s)) {
       if (q.x < x0 || q.x > x1 || q.y < y0 || q.y > y1) continue

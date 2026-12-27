@@ -299,7 +299,8 @@ function menuSheet() {
       'Ha új telket vennél, állj meg a körben, aztán vágd ki rajta a bozótot.',
       'Az állatok az etetőből esznek, többfélét is: az etető fölött látod, mit szeretnek. 12 termék után kicsijük születik, telkenként legfeljebb 8 állat lehet.',
       'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
-      'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és cica vehető.',
+      'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és tacskó vehető.',
+      'A tacskó veled jön, és séta közben néha pénzt vagy aranytallért kapar ki a földből.',
       'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála.',
       'Koppints egy terményre a kosárban, ha nem akarod eladni.',
     ]) h.append(el('p', '', t))
@@ -433,6 +434,12 @@ function events() {
       tick(620)
     }
     else if (e.k === 'pay') tick(240)
+    else if (e.k === 'dig') {
+      pop(e.x, e.y, `+${e.gold || money(e.n)}`, e.gold ? '' : 'cash')
+      toast(e.gold ? '🐕 A tacskó aranytallért kapart ki!' : '🐕 A tacskó pénzt kapart ki!')
+      beep(700, 0.1, 0.05, 'triangle')
+      beep(1050, 0.16, 0.05, 'triangle', 0.09)
+    }
     else if (e.k === 'atesz') toast('💗 Atesz megérkezett a pajtához!', 3500)
     else if (e.k === 'heart') beep(520 + Math.random() * 260, 0.16, 0.035, 'triangle')
     else if (e.k === 'love') {
@@ -483,19 +490,6 @@ function frame(t) {
   g.now = clock()
   step(g, dt, started ? input() : { x: 0, y: 0 })
   events()
-  if (s.up.cat) {
-    const c = g.cat ??= { x: s.x - 40, y: s.y + 10, face: 1, go: false }
-    const dx = s.x - c.x
-    const dy = s.y + 8 - c.y
-    const d = Math.hypot(dx, dy)
-    c.go = d > 52
-    if (c.go) {
-      const v = Math.min(1, dt * 2.6)
-      c.x += dx * v
-      c.y += dy * v
-      c.face = Math.sign(dx) || 1
-    }
-  }
   while (started && TUT[s.tut]?.ok(s)) s.tut++
   g.goal = started ? TUT[s.tut]?.at(s) ?? null : null
   if (started && !g.goal && s.own.length < 6) {
