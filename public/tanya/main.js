@@ -301,7 +301,7 @@ function menuSheet() {
       'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
       'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és tacskó vehető.',
       'A tacskó veled jön, és séta közben néha pénzt vagy aranytallért kapar ki a földből.',
-      'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála.',
+      'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála. Utána néha beáll aratni is.',
       'Koppints egy terményre a kosárban, ha nem akarod eladni.',
     ]) h.append(el('p', '', t))
     const d = el('details')

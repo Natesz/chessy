@@ -249,7 +249,7 @@ function solids(s) {
 }
 
 /** A világ, amit nem mentünk: segítők, átmeneti számlálók, események a rajzolónak. */
-export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0, atesz: { ph: 'away', t: 60, x: 0, y: 0, dir: 0, moving: false } })
+export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0, atesz: { ph: 'away', t: 60, x: 0, y: 0, dir: 0, moving: false, load: {}, say: '' } })
 
 export function step(g, dt, inp) {
   const s = g.s
@@ -295,7 +295,8 @@ export function step(g, dt, inp) {
 /** Tacskó (a mentésben a neve maradt cat): követ, és séta közben időnként kikapar egy kis pénzt vagy aranytallért. */
 function dog(g, dt) {
   const s = g.s
-  const c = g.cat ??= { x: s.x - 40, y: s.y + 10, go: false, dig: 0, next: 40 }
+  const c = g.cat ??= { x: s.x - 85, y: s.y + 20, go: false, dig: 0, hop: 0, next: 40 }
+  c.hop = Math.max(0, c.hop - dt)
   if (c.dig > 0) {
     c.go = false
     c.dig -= dt
@@ -310,15 +311,36 @@ function dog(g, dt) {
   }
   const dx = s.x - c.x
   const dy = s.y + 8 - c.y
-  c.go = Math.hypot(dx, dy) > 52
+  // tisztes távolságból követ: akkor indul, ha Noémi eltávolodott, és nem megy a sarkáig
+  const d = Math.hypot(dx, dy)
+  if (d < 62) {
+    // ha Noémi felé jön, kitér oldalra
+    const side = Math.sin(g.dir) * dy - Math.cos(g.dir) * dx > 0 ? 1 : -1
+    const ax = -dx / (d || 1) + side * Math.cos(g.dir)
+    const ay = -dy / (d || 1) - side * Math.sin(g.dir)
+    const l = Math.hypot(ax, ay) || 1
+    c.go = true
+    c.x += ax / l * 260 * dt
+    c.y += ay / l * 260 * dt
+    c.tx = c.x + ax * 50
+    c.ty = c.y + ay * 50
+    return
+  }
+  c.go = d > (c.go ? 88 : 115)
+  c.tx = s.x
+  c.ty = s.y
   if (!c.go) return
-  const v = Math.min(1, dt * 2.6)
+  const v = Math.min(1, dt * 3.6) * (1 - 80 / d)
   c.x += dx * v
   c.y += dy * v
   c.next -= dt
   if (c.next <= 0) c.dig = 1.6
 }
 
+const PRINTS = ['king', 'knight', 'rook']
+const HELP = ['Beszállok egy kicsit! 💪', 'Segítek aratni! 🌾', 'Pár kört segítek! 😊']
+const BYE = ['Megyek dolgozni, puszi! 😘', 'Vár a meló, sietek vissza! 💗', 'Dolgoznom kell, szeretlek! 💗']
+const any = l => l[Math.floor(Math.random() * l.length)]
 /**
  * Atesz időnként megjelenik a pajtánál. Ha Noémi odamegy hozzá, bemennek, kis idő múlva kijönnek,
  * és Noémi egy percig gyorsabb, messzebbről és duplán szed, több fér nála.
@@ -340,7 +362,8 @@ function barn(g, dt) {
   if (a.ph === 'away') {
     // a bevezető elején még nem zavar be
     if (a.t > 0 || s.tut < 6) return null
-    Object.assign(a, { x: BARN.x - 480, y: ROAD_Y + 70 })
+    // mindig más sakkfigura van a pólóján
+    Object.assign(a, { x: BARN.x - 480, y: ROAD_Y + 70, print: any(PRINTS.filter(p => p !== a.print)), load: {}, say: '' })
     next('come')
     g.ev.push({ k: 'atesz' })
   }
@@ -348,7 +371,10 @@ function barn(g, dt) {
     const r = to(a, POST, 130)
     a.dir = r.dir
     a.moving = r.d > 3
-    if (!a.moving) next('wait', 75)
+    if (!a.moving) {
+      next('wait', 75)
+      if (g.cat) g.cat.hop = 2.5
+    }
   }
   else if (a.ph === 'wait') {
     const d = dist(a, s)
@@ -376,6 +402,7 @@ function barn(g, dt) {
     if (a.t > 0) return 'in'
     next('out', 1.5)
     s.love = LOVE
+    if (g.cat) g.cat.hop = 3
     g.ev.push({ k: 'love', x: DOOR.x, y: DOOR.y })
   }
   else if (a.ph === 'out') {
@@ -385,13 +412,50 @@ function barn(g, dt) {
     g.dir = a.dir = 0
     a.moving = dist(a, POST) > 3
     if (r.d > 3 && a.t > 0) return 'walk'
-    next('bye', 5)
+    // minden második alkalommal beáll segíteni, különben megy dolgozni
+    a.help = !a.help
+    a.say = any(a.help ? HELP : BYE)
+    next('bye', 4)
   }
   else if (a.ph === 'bye') {
     const r = to(a, POST, 110)
     a.moving = r.d > 3
     a.dir = Math.atan2(s.x - a.x, s.y - a.y)
-    if (a.t <= 0) next('leave')
+    if (a.t <= 0) {
+      a.say = ''
+      a.job = null
+      next(a.help ? 'help' : 'leave', 30)
+    }
+  }
+  else if (a.ph === 'help') {
+    // pár kör a földeken, aztán a pultra teszi, amit szedett
+    const n = count(a.load)
+    if (!a.job) a.job = (n < 30 && a.t > 0 && (findJob(g, a) ?? emptyCell(g, a))) || (n ? { ...spot(HOME, 'sell'), sell: true } : null)
+    if (!a.job) {
+      // nincs mit tenni: nem ácsorog sokáig
+      a.t -= dt * 5
+      if (a.t <= 0) next('leave')
+      return null
+    }
+    const r = to(a, a.job, 160)
+    a.dir = r.dir
+    a.moving = true
+    if (r.d > 8) return null
+    const j = a.job
+    a.job = null
+    if (j.sell) {
+      for (const k in a.load) add(s.stock, k, a.load[k])
+      a.load = {}
+      next('leave')
+    }
+    else if (ripe(s.cells[j.id][j.i], g.now)) {
+      s.cells[j.id][j.i] = g.now + growTime(s, BY_ID[j.id].grow)
+      add(a.load, BY_ID[j.id].item)
+    }
+    else if (plantable(s.cells[j.id][j.i], g.now)) {
+      s.cells[j.id][j.i] = g.now + growTime(s, BY_ID[j.id].grow)
+      g.ev.push({ k: 'plant', x: j.x, y: j.y, by: 'atesz' })
+    }
   }
   else if (a.ph === 'leave') {
     const r = to(a, { x: BARN.x - 520, y: ROAD_Y + 75 }, 130)
@@ -771,6 +835,17 @@ function helpers(g, dt) {
       h.last = BY_ID[j.id].item
     }
   }
+}
+/** A legközelebbi üres, bevethető hely. */
+function emptyCell(g, h) {
+  let best = null
+  for (const id in g.s.cells) {
+    g.s.cells[id].forEach((v, i) => {
+      const q = CELLS[id][i]
+      if (plantable(v, g.now) && (!best || dist(q, h) < dist(best, h))) best = { ...q, id, i }
+    })
+  }
+  return best
 }
 function findJob(g, h) {
   const { s, now } = g

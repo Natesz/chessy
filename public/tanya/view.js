@@ -294,8 +294,9 @@ export function createView(canvas, labelBox) {
       for (let i = 0; i < e.got; i++) arc('leaf', [x, 0.6, z], toBack, { life: 0.5 + i * 0.08, h: 1.4 })
     }
     else if (e.k === 'plant') {
-      const px = s.x * U + sin(g.dir) * 0.3
-      const pz = s.y * U + cos(g.dir) * 0.3
+      const who = e.by ? g.atesz : { x: s.x, y: s.y, dir: g.dir }
+      const px = who.x * U + sin(who.dir) * 0.3
+      const pz = who.y * U + cos(who.dir) * 0.3
       for (let i = 0; i < 7; i++) {
         const d = 0.35 + random() * 0.2
         fly({ key: 'seed', mode: 'fall', x: px, y: 0.75, z: pz, vx: (x + (random() - 0.5) * 0.9 - px) / d, vz: (z + (random() - 0.5) * 0.9 - pz) / d, vy: 1.4, life: 0.9, s: 1.2, vr: 9 })
@@ -487,7 +488,7 @@ export function createView(canvas, labelBox) {
     const s = (baby ? 0.55 : 1) * (kind === '🐔' || kind === '🦆' ? 1.15 : 1.08)
     const bee = kind === '🐝'
     const step = go ? sin(t * 11) : 0
-    const base = M(a.x * U, bee ? 0.8 + sin(t * 2.4) * 0.25 : abs(step) * 0.04, a.y * U, b.dir + (bee ? sin(t * 2) * 0.4 : 0), 0, step * 0.05, bee ? s * 1.25 : s)
+    const base = M(a.x * U, bee ? 0.8 + sin(t * 2.4) * 0.25 : abs(step) * 0.04 + (a.hop > 0 ? abs(sin(g.t * 9)) * 0.38 : 0), a.y * U, b.dir + (bee ? sin(t * 2) * 0.4 : 0), 0, step * 0.05, bee ? s * 1.25 : s)
     on(`body${kind}`, base, 0, 0, 0)
     m.legs.forEach(([x, z], j) => on(`leg${kind}`, base, x, m.legH, z, 1, 0, step * (j % 3 ? 0.6 : -0.6)))
     // legelészés, csipegetés
@@ -649,8 +650,10 @@ export function createView(canvas, labelBox) {
     put('bale', x - 1.2, 0.34, z + 1.22, 1.2, 0.5)
     if (a.ph === 'away' || a.ph === 'in') return
     a.vd = (a.vd ?? a.dir) + turn(a.vd ?? a.dir, a.dir) * 0.18
-    person({ x: a.x * U, z: a.y * U, dir: a.vd, t: g.t, moving: a.moving, top: '#26486e', print: 'king', pants: '#4a4a55', hair: '#54331c', head: 'headA', short: true, s: 1.12 })
-    label('atesz', a.x * U, 1.8, a.y * U, 'dark', [a.ph === 'wait' ? '\u{1F497} Atesz' : ' Atesz'])
+    const body = person({ x: a.x * U, z: a.y * U, dir: a.vd, t: g.t, moving: a.moving, top: '#26486e', print: a.print ?? 'king', pants: '#4a4a55', hair: '#54331c', head: 'headA', short: true, s: 1.12 })
+    if (a.ph === 'help') load(body, a.load, 30, g.t)
+    if (a.say) label('atesz', a.x * U, 1.85, a.y * U, 'say', [a.say])
+    else label('atesz', a.x * U, 1.8, a.y * U, 'dark', [a.ph === 'wait' ? '\u{1F497} Atesz' : ' Atesz'])
     if (a.ph === 'wait') put('ring', a.x * U, 0.02, a.y * U, 1 + sin(g.t * 4) * 0.06, 0, 0, 0, '#ff8fb0')
   }
 
@@ -806,7 +809,7 @@ export function createView(canvas, labelBox) {
     }
     if (g.cat) {
       const c = g.cat
-      animal('cat', c, g, 0, false, c.go ? s.x : c.x, c.go ? s.y : c.y)
+      animal('cat', c, g, 0, false, c.go ? c.tx : c.x, c.go ? c.ty : c.y)
       // kaparás: repül a föld
       if (c.dig > 0 && random() < dt * 26) fly({ key: 'clod', mode: 'fall', x: c.x * U, y: 0.12, z: c.y * U, vx: (random() - 0.5) * 2, vy: 1.6 + random() * 1.4, vz: (random() - 0.5) * 2, s: 1 + random() * 0.6, life: 0.6 })
     }
