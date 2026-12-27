@@ -165,9 +165,9 @@ const TUT = [
   { t: 'Állj a répás körre, és vedd meg a telket!', i: 'carrot', at: s => pads(s).find(q => q.p.id === '1,2'), ok: s => s.own.length > 1 },
   { t: 'Vágd ki a bozótot az új telken!', i: 'leaf', at: wildGoal, ok: s => !Object.keys(s.wild).length },
   { t: 'Sétálj végig a földön: Noémi elveti a magot.', i: 'carrot', at: () => BY_ID['1,2'], ok: s => !s.cells['1,2'] || s.cells['1,2'].filter(v => v > 0).length >= 8 },
-  { t: 'Gyűjts pénzt a tyúkokra!', i: '🐔', n: s => [s.coins, 120], at: s => s.coins >= 120 ? pads(s).find(q => q.p.id === '3,2') : null, ok: s => s.own.includes('3,2') },
+  { t: 'Gyűjts pénzt a tyúkokra!', i: '🐔', n: s => [s.coins, BY_ID['3,2'].price], at: s => s.coins >= BY_ID['3,2'].price ? pads(s).find(q => q.p.id === '3,2') : null, ok: s => s.own.includes('3,2') },
   { t: 'Tisztítsd ki a tyúkok helyét is!', i: 'leaf', at: wildGoal, ok: s => !!s.pens['3,2'] },
-  { t: 'A tyúkok búzát kérnek. Vigyél az etetőhöz!', i: 'wheat', at: s => has(s, 'wheat') > 2 ? spot(BY_ID['3,2'], 'trough') : wheat, ok: s => s.pens['3,2']?.food > 3 },
+  { t: 'Vigyél az etetőhöz búzát, répát vagy kukoricát: a tyúkok mindet megeszik!', i: 'wheat', at: s => has(s, 'wheat') > 2 ? spot(BY_ID['3,2'], 'trough') : wheat, ok: s => s.pens['3,2']?.food > 3 },
 ]
 
 // ── felület ──
@@ -297,7 +297,7 @@ function menuSheet() {
       'A lombból a kék gép szénabálát présel. Az erdő szélén a bozót mindig visszanő.',
       'Tedd le az árut a pultnál. A vevők feje fölött látod, mit kérnek. A pénzt a pult melletti raklapról vedd fel.',
       'Ha új telket vennél, állj meg a körben, aztán vágd ki rajta a bozótot.',
-      'Az állatok az etetőből esznek. 12 termék után kicsijük születik, telkenként legfeljebb 8 állat lehet.',
+      'Az állatok az etetőből esznek, többfélét is: az etető fölött látod, mit szeretnek. 12 termék után kicsijük születik, telkenként legfeljebb 8 állat lehet.',
       'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
       'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és cica vehető.',
       'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála.',

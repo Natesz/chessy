@@ -40,42 +40,46 @@ const field = (c, r, item, price, grow, name, tree) => ({ c, r, kind: 'field', i
 const pen = (c, r, item, price, grow, name, animal, feed) => ({ c, r, kind: 'pen', item, price, grow, name, animal, feed })
 const shop = (c, r, item, price, grow, name, need) => ({ c, r, kind: 'shop', item, price, grow, name, need })
 
+/** Mit eszik (az olcsóbb elöl: abból fogy először). */
+const GRAIN = ['wheat', 'carrot', 'corn']
+export const FOODS = { '🐔': GRAIN, '🐑': GRAIN, '🐄': GRAIN, '🐖': GRAIN, '🦆': GRAIN, '🐝': ['apple', 'sunflower', 'tulip'], '🦙': [...GRAIN, 'tulip'] }
+
 export const PARCELS = [
   { c: 2, r: 2, kind: 'home', item: 'wheat', price: 0, grow: 8, name: 'Otthon', need: { leaf: 2 }, make: 'bale', makeT: 1.6 },
   field(1, 2, 'carrot', 30, 10, 'Répaföld'),
-  pen(3, 2, 'egg', 120, 14, 'Tyúkudvar', '🐔', 'wheat'),
-  field(2, 3, 'corn', 350, 14, 'Kukoricaföld'),
-  shop(2, 1, 'flour', 700, 3, 'Malom', { wheat: 2 }),
-  pen(1, 1, 'wool', 900, 20, 'Birkalegelő', '🐑', 'wheat'),
-  field(3, 1, 'strawberry', 1800, 18, 'Eperföld'),
-  pen(1, 3, 'milk', 3200, 22, 'Tehenészet', '🐄', 'corn'),
-  shop(3, 3, 'bread', 5500, 4, 'Pékség', { flour: 1, egg: 1 }),
-  field(0, 2, 'tomato', 8000, 22, 'Paradicsomkert'),
-  shop(4, 2, 'cheese', 12000, 5, 'Sajtműhely', { milk: 2 }),
-  field(2, 4, 'apple', 17000, 28, 'Almáskert', true),
-  shop(2, 0, 'yarn', 23000, 5, 'Fonoda', { wool: 2 }),
-  pen(0, 1, 'truffle', 31000, 28, 'Malacól', '🐖', 'carrot'),
-  field(4, 1, 'pumpkin', 42000, 34, 'Tökföld'),
-  field(0, 3, 'sunflower', 56000, 36, 'Napraforgómező'),
-  pen(4, 3, 'honey', 75000, 32, 'Méhes', '🐝', 'sunflower'),
-  shop(1, 0, 'jam', 98000, 5, 'Cukorkakonyha', { strawberry: 3 }),
-  pen(3, 0, 'feather', 125000, 34, 'Kacsaudvar', '🦆', 'corn'),
-  field(1, 4, 'grape', 160000, 40, 'Szőlőskert'),
-  shop(3, 4, 'juice', 200000, 6, 'Szőlőprés', { grape: 2 }),
-  field(0, 0, 'tulip', 250000, 44, 'Tulipánmező'),
-  shop(4, 0, 'cake', 310000, 7, 'Cukrászda', { cheese: 1, strawberry: 2 }),
-  shop(0, 4, 'pie', 380000, 7, 'Piteműhely', { pumpkin: 2, flour: 1 }),
-  pen(4, 4, 'scarf', 500000, 45, 'Lámakert', '🦙', 'tulip'),
+  pen(3, 2, 'egg', 100, 14, 'Tyúkudvar', '🐔', 'wheat'),
+  field(2, 3, 'corn', 250, 14, 'Kukoricaföld'),
+  shop(2, 1, 'flour', 500, 3, 'Malom', { wheat: 2 }),
+  pen(1, 1, 'wool', 650, 20, 'Birkalegelő', '🐑', 'wheat'),
+  field(3, 1, 'strawberry', 1250, 18, 'Eperföld'),
+  pen(1, 3, 'milk', 2200, 22, 'Tehenészet', '🐄', 'corn'),
+  shop(3, 3, 'bread', 3800, 4, 'Pékség', { flour: 1, egg: 1 }),
+  field(0, 2, 'tomato', 5500, 22, 'Paradicsomkert'),
+  shop(4, 2, 'cheese', 8000, 5, 'Sajtműhely', { milk: 2 }),
+  field(2, 4, 'apple', 11000, 28, 'Almáskert', true),
+  shop(2, 0, 'yarn', 15000, 5, 'Fonoda', { wool: 2 }),
+  pen(0, 1, 'truffle', 19000, 28, 'Malacól', '🐖', 'carrot'),
+  field(4, 1, 'pumpkin', 26000, 34, 'Tökföld'),
+  field(0, 3, 'sunflower', 35000, 36, 'Napraforgómező'),
+  pen(4, 3, 'honey', 46000, 32, 'Méhes', '🐝', 'sunflower'),
+  shop(1, 0, 'jam', 60000, 5, 'Cukorkakonyha', { strawberry: 3 }),
+  pen(3, 0, 'feather', 77000, 34, 'Kacsaudvar', '🦆', 'corn'),
+  field(1, 4, 'grape', 98000, 40, 'Szőlőskert'),
+  shop(3, 4, 'juice', 125000, 6, 'Szőlőprés', { grape: 2 }),
+  field(0, 0, 'tulip', 155000, 44, 'Tulipánmező'),
+  shop(4, 0, 'cake', 190000, 7, 'Cukrászda', { cheese: 1, strawberry: 2 }),
+  shop(0, 4, 'pie', 235000, 7, 'Piteműhely', { pumpkin: 2, flour: 1 }),
+  pen(4, 4, 'scarf', 300000, 45, 'Lámakert', '🦙', 'tulip'),
 ].map(p => ({ ...p, id: `${p.c},${p.r}`, x: (p.c + 0.5) * P, y: (p.r + 0.5) * P + (p.r > 2 ? ROAD : 0), ...(p.kind === 'shop' ? { make: p.item, makeT: p.grow } : {}) }))
 
 export const BY_ID = Object.fromEntries(PARCELS.map(p => [p.id, p]))
 
 export const UPGRADES = {
-  bag: { e: '🎒', n: 'Nagyobb kosár', d: '+8 hely', max: 12, base: 60, mul: 2.15 },
-  shoe: { e: '👟', n: 'Gyorsabb cipő', d: 'gyorsabban szaladsz', max: 6, base: 150, mul: 3.4 },
-  reach: { e: '🧤', n: 'Ügyes kéz', d: 'messzebbről is felszeded', max: 5, base: 250, mul: 4.5 },
-  soil: { e: '💧', n: 'Öntözés', d: 'minden 8%-kal gyorsabban nő', max: 6, base: 500, mul: 4 },
-  helper: { e: '🧑‍🌾', n: 'Segítő', d: 'magától arat és elad', max: 6, base: 900, mul: 4.2 },
+  bag: { e: '🎒', n: 'Nagyobb kosár', d: '+10 hely', max: 12, base: 50, mul: 2.15 },
+  shoe: { e: '👟', n: 'Gyorsabb cipő', d: 'gyorsabban szaladsz', max: 6, base: 120, mul: 3.4 },
+  reach: { e: '🧤', n: 'Ügyes kéz', d: 'messzebbről is felszeded', max: 5, base: 200, mul: 4.5 },
+  soil: { e: '💧', n: 'Öntözés', d: 'minden 8%-kal gyorsabban nő', max: 6, base: 400, mul: 4 },
+  helper: { e: '🧑‍🌾', n: 'Segítő', d: 'magától arat és elad', max: 6, base: 700, mul: 4.2 },
   tool: { e: '🗡️', n: 'Jobb szerszámok', d: 'szélesebben vág és szív', max: 5, base: 3, mul: 1.7, gold: true },
   cat: { e: '🐈', n: 'Cica', d: 'mindenhová elkísér', max: 1, base: 5, mul: 1, gold: true },
 }
@@ -85,7 +89,7 @@ export function upCost(s, k) {
 }
 // s.love: ennyi másodpercig tart még Atesz után a szerelmes lendület
 export const LOVE = 60
-export const bagCap = s => 12 + 8 * s.up.bag + (s.love > 0 ? 15 : 0)
+export const bagCap = s => 18 + 10 * s.up.bag + (s.love > 0 ? 15 : 0)
 export const speed = s => (185 + 16 * s.up.shoe) * (s.love > 0 ? 1.3 : 1)
 export const reach = s => 44 + 9 * s.up.reach + 5 * s.up.tool + (s.love > 0 ? 25 : 0)
 export const chopReach = s => 74 + 9 * s.up.tool
@@ -210,7 +214,7 @@ export function makeable(s) {
       if (s.wild[id]) continue
       const p = BY_ID[id]
       if (p.kind === 'home') ok.add('bale')
-      if (p.kind === 'shop' ? Object.keys(p.need).every(k => ok.has(k)) : p.kind === 'pen' ? ok.has(p.feed) : true) ok.add(p.item)
+      if (p.kind === 'shop' ? Object.keys(p.need).every(k => ok.has(k)) : p.kind === 'pen' ? FOODS[p.animal].some(k => ok.has(k)) : true) ok.add(p.item)
     }
   }
   return [...ok]
@@ -590,28 +594,36 @@ function handle(g) {
     }
     if (p.kind === 'pen') {
       const q = s.pens[id]
-      const i = q.drops.findIndex(d => dist(d, s) < R + 12)
-      if (i >= 0 && room(s) > 0) {
+      for (let n = 1 + Math.floor(q.drops.length / 6); n > 0; n--) {
+        const i = q.drops.findIndex(d => dist(d, s) < R + 12)
+        if (i < 0 || room(s) <= 0) break
         pick(p.item, q.drops[i].x, q.drops[i].y)
         q.drops.splice(i, 1)
       }
-      if (dist(spot(p, 'trough'), s) < 68 && s.bag[p.feed] && q.food < FOOD_MAX) {
-        add(s.bag, p.feed, -1)
-        q.food++
-        g.ev.push({ k: 'put', ...spot(p, 'trough'), item: p.feed })
+      if (dist(spot(p, 'trough'), s) < 68) {
+        for (let i = 0; i < 2 && q.food < FOOD_MAX; i++) {
+          const k = FOODS[p.animal].find(k => s.bag[k])
+          if (!k) break
+          add(s.bag, k, -1)
+          q.food++
+          q.last = k
+          g.ev.push({ k: 'put', ...spot(p, 'trough'), item: k })
+        }
       }
     }
     if (p.need) {
       const q = s.shops[id]
       if (dist(spot(p, 'input'), s) < 58) {
-        const k = Object.keys(p.need).find(k => s.bag[k] && (q.in[k] ?? 0) < p.need[k] * 10)
-        if (k) {
+        // minél több van nála, annál gyorsabban pakol
+        for (let n = 1 + Math.floor(count(s.bag) / 15); n > 0; n--) {
+          const k = Object.keys(p.need).find(k => s.bag[k] && (q.in[k] ?? 0) < p.need[k] * 10)
+          if (!k) break
           add(s.bag, k, -1)
           add(q.in, k)
           g.ev.push({ k: 'put', ...spot(p, 'shop'), item: k, h: 1.6 })
         }
       }
-      if (q.out > 0 && room(s) > 0 && dist(spot(p, 'output'), s) < 58) {
+      for (let n = 1 + Math.floor(q.out / 8); n > 0 && q.out > 0 && room(s) > 0 && dist(spot(p, 'output'), s) < 58; n--) {
         q.out--
         pick(p.make, spot(p, 'output').x, spot(p, 'output').y, true)
       }
@@ -619,7 +631,7 @@ function handle(g) {
     if (p.kind === 'home') {
       if (dist(spot(p, 'board'), s) < 55) deliver(g, p)
       if (dist(spot(p, 'sell'), s) < 58) {
-        for (let i = 0; i < 1 + Math.floor(count(s.bag) / 25); i++) {
+        for (let i = 0; i < 1 + Math.floor(count(s.bag) / 12); i++) {
           // lombot senki nem vesz: az a kék gépbe való
           const k = Object.keys(s.bag).find(k => !s.lock[k] && k !== 'leaf')
           if (!k || count(s.stock) >= STOCK_MAX) break
@@ -629,7 +641,11 @@ function handle(g) {
         }
       }
       if (s.cash > 0 && dist(spot(p, 'cash'), s) < 60) {
-        const n = Math.max(1, Math.ceil(s.cash * 0.12))
+        // akármekkora a halom, nagyjából egy másodperc alatt felszedi
+        if (!(now - g.cashT < 0.4)) g.cashN = 0
+        g.cashT = now
+        g.cashN = Math.max(g.cashN, Math.ceil(s.cash / 16))
+        const n = Math.min(s.cash, g.cashN)
         s.cash -= n
         earn(g, n)
         g.ev.push({ k: 'cash', ...spot(p, 'cash'), n })
@@ -778,6 +794,13 @@ export function restore(raw, now) {
       s.tut = o.tut >= 3 ? 99 : 0
       s.x = base.x
       s.y = base.y
+    }
+    // az árak csökkenésekor a már befizetett többlet visszajár
+    for (const id in s.paid) {
+      const over = s.paid[id] - (BY_ID[id]?.price ?? 0) + 1
+      if (over <= 0) continue
+      s.coins += over
+      s.paid[id] -= over
     }
     for (const id of s.own) {
       if (s.wild[id]) {

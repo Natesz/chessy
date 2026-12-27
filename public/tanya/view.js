@@ -2,7 +2,7 @@
 // így nincs külön jelenet, amit a játékállapottal össze kellene hangolni.
 import { BufferAttribute, CanvasTexture, Color, DirectionalLight, DynamicDrawUsage, Fog, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from './three.js'
 import { ANIMALS, ITEM_PARTS, mk, PARTS } from './models.js'
-import { BABY, bagCap, BARN, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing, wildBushes } from './sim.js'
+import { BABY, bagCap, BARN, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, FOODS, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing, wildBushes } from './sim.js'
 import { DRESS, HAIR, money } from './look.js'
 
 const U = 1 / 50 // játékbeli egység → 3D egység
@@ -561,8 +561,8 @@ export function createView(canvas, labelBox) {
     q.animals.forEach((a, i) => animal(p.animal, a, g, i, g.now - a.born < BABY))
     const t = spot(p, 'trough')
     put('trough', t.x * U, 0, t.y * U, grown)
-    for (let i = 0; i < min(9, ceil(q.food / 2)); i++) put(p.feed, t.x * U - 0.64 + i * 0.16, 0.32, t.y * U, 0.62, i, 0.9)
-    label(`f${p.id}`, t.x * U, 0.95, t.y * U, q.food ? 'dark' : 'need', [p.feed, `${q.food}/${FOOD_MAX}`])
+    for (let i = 0; i < min(9, ceil(q.food / 2)); i++) put(q.last ?? p.feed, t.x * U - 0.64 + i * 0.16, 0.32, t.y * U, 0.62, i, 0.9)
+    label(`f${p.id}`, t.x * U, 0.95, t.y * U, q.food ? 'dark' : 'need', [...FOODS[p.animal], `${q.food}/${FOOD_MAX}`])
   }
   const SHOP = ['#2f8fe0', '#e8694a', '#9a63d0', '#2fae8c', '#e8a030', '#e0609a']
   function machine(g, p, grown) {
