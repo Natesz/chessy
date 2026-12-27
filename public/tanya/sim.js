@@ -83,9 +83,11 @@ export function upCost(s, k) {
   const c = UPGRADES[k].base * UPGRADES[k].mul ** s.up[k]
   return UPGRADES[k].gold ? Math.round(c) : Math.round(c / 10) * 10
 }
-export const bagCap = s => 12 + 8 * s.up.bag
-export const speed = s => 185 + 16 * s.up.shoe
-export const reach = s => 44 + 9 * s.up.reach + 5 * s.up.tool
+// s.love: ennyi másodpercig tart még Atesz után a szerelmes lendület
+export const LOVE = 60
+export const bagCap = s => 12 + 8 * s.up.bag + (s.love > 0 ? 15 : 0)
+export const speed = s => (185 + 16 * s.up.shoe) * (s.love > 0 ? 1.3 : 1)
+export const reach = s => 44 + 9 * s.up.reach + 5 * s.up.tool + (s.love > 0 ? 25 : 0)
 export const chopReach = s => 74 + 9 * s.up.tool
 const growTime = (s, t) => t * 0.92 ** s.up.soil
 
@@ -139,7 +141,7 @@ export function newState(now) {
     v: 2, coins: 0, gold: 0, cash: 0, stock: {}, wild: {}, earned: 0, name: '', hair: 0, dress: 0, sound: true,
     x: 2.5 * P, y: 2.5 * P - 20, own: [], paid: {}, cells: {}, pens: {}, shops: {},
     bag: {}, lock: {}, up: { bag: 0, shoe: 0, reach: 0, soil: 0, helper: 0, tool: 0, cat: 0 },
-    orders: [], done: 0, tut: 0, last: now,
+    orders: [], done: 0, tut: 0, love: 0, last: now,
   }
   openParcel(s, '2,2')
   finishParcel(s, '2,2', now)
@@ -181,6 +183,10 @@ const at = (p, q) => ({ x: p.x + q.x, y: p.y + q.y })
 export const spot = (p, name) => at(p, (p.kind === 'home' ? HOME_SPOT : SPOT)[name])
 export const HOME = BY_ID['2,2']
 export const STOCK_MAX = 240
+/** Pajta az út mellett, a bejárata az út felé néz; door: a kapu előtt, post: itt vár Atesz. */
+export const BARN = { x: HOME.x - 245, y: HOME.y + 235 }
+export const DOOR = { x: BARN.x, y: BARN.y + 46 }
+export const POST = { x: BARN.x + 82, y: BARN.y + 72 }
 
 /** A megvehető telkek táblái: a szomszédos saját telek szélén állnak. */
 export function pads(s) {
@@ -232,21 +238,24 @@ function solids(s) {
   for (const id of s.own) {
     const p = BY_ID[id]
     if (s.wild[id]) continue
-    if (p.kind === 'home') out.push({ ...spot(p, 'house'), r: 72 }, ...[-50, 0, 50].map(o => ({ x: spot(p, 'market').x + o, y: spot(p, 'market').y, r: 34 })))
+    if (p.kind === 'home') out.push({ x: BARN.x - 35, y: BARN.y, r: 50 }, { x: BARN.x + 35, y: BARN.y, r: 50 }, { ...spot(p, 'house'), r: 72 }, ...[-50, 0, 50].map(o => ({ x: spot(p, 'market').x + o, y: spot(p, 'market').y, r: 34 })))
     if (p.need) out.push({ ...spot(p, 'shop'), r: 54 })
   }
   return out
 }
 
 /** A világ, amit nem mentünk: segítők, átmeneti számlálók, események a rajzolónak. */
-export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0 })
+export const newGame = (s, now) => ({ s, now, ev: [], helpers: [], act: 0, moving: false, dir: 0, still: 0, cut: {}, swing: 0, chopping: false, tool: '', toolT: 0, cust: [], custIn: 0, seq: 0, atesz: { ph: 'away', t: 60, x: 0, y: 0, dir: 0, moving: false } })
 
 export function step(g, dt, inp) {
   const s = g.s
+  s.love = Math.max(0, s.love - dt)
+  const busy = barn(g, dt)
+  if (busy) inp = { x: 0, y: 0 }
   // ── mozgás ──
   const len = Math.hypot(inp.x, inp.y)
-  g.moving = len > 0.12
-  if (g.moving) {
+  g.moving = len > 0.12 || busy === 'walk'
+  if (len > 0.12) {
     const v = speed(s) * (s.wild[parcelAt(s.x, s.y)] ? 0.8 : 1) * Math.min(1, 0.35 + len * 0.75) / len * dt
     const nx = s.x + inp.x * v
     const ny = s.y + inp.y * v
@@ -266,16 +275,99 @@ export function step(g, dt, inp) {
   }
   g.still = g.moving ? 0 : g.still + dt
   grow(g, dt)
-  chop(g, dt)
   customers(g, dt)
-  g.act += dt
+  if (!busy) chop(g, dt)
+  g.act = busy ? 0 : g.act + dt * (s.love > 0 ? 2 : 1)
   while (g.act > 0.06) {
     g.act -= 0.06
     handle(g)
   }
-  if (g.still > 0.15) payPad(g, dt)
+  if (!busy && g.still > 0.15) payPad(g, dt)
   helpers(g, dt)
   while (s.orders.length < 2) s.orders.push(newOrder(s))
+}
+
+/**
+ * Atesz időnként megjelenik a pajtánál. Ha Noémi odamegy hozzá, bemennek, kis idő múlva kijönnek,
+ * és Noémi egy percig gyorsabb, messzebbről és duplán szed, több fér nála.
+ * Visszaadja, foglalt-e a játékos: 'walk' = magától lépked, 'in' = bent van.
+ */
+function barn(g, dt) {
+  const { s, atesz: a } = g
+  a.t -= dt
+  const to = (o, q, v) => {
+    const d = dist(o, q)
+    const k = Math.min(1, v * dt / (d || 1))
+    const dir = d > 2 ? Math.atan2(q.x - o.x, q.y - o.y) : o.dir ?? 0
+    o.x += (q.x - o.x) * k
+    o.y += (q.y - o.y) * k
+    return { d, dir }
+  }
+  const next = (ph, t = 0) => Object.assign(a, { ph, t })
+  a.moving = false
+  if (a.ph === 'away') {
+    // a bevezető elején még nem zavar be
+    if (a.t > 0 || s.tut < 6) return null
+    Object.assign(a, { x: BARN.x - 480, y: ROAD_Y + 70 })
+    next('come')
+    g.ev.push({ k: 'atesz' })
+  }
+  else if (a.ph === 'come') {
+    const r = to(a, POST, 130)
+    a.dir = r.dir
+    a.moving = r.d > 3
+    if (!a.moving) next('wait', 75)
+  }
+  else if (a.ph === 'wait') {
+    const d = dist(a, s)
+    a.dir = d < 260 ? Math.atan2(s.x - a.x, s.y - a.y) : 0
+    if (d < 58) next('go', 3)
+    else if (a.t <= 0) next('leave')
+  }
+  else if (a.ph === 'go') {
+    const r = to(s, DOOR, 110)
+    const q = to(a, DOOR, 110)
+    if (r.d > 3) g.dir = r.dir
+    a.dir = q.dir
+    a.moving = q.d > 3
+    if ((r.d > 3 || q.d > 3) && a.t > 0) return 'walk'
+    next('in', 5)
+    a.beat = 0
+    return 'in'
+  }
+  else if (a.ph === 'in') {
+    a.beat -= dt
+    if (a.beat <= 0) {
+      a.beat = 0.45
+      g.ev.push({ k: 'heart', x: BARN.x, y: BARN.y })
+    }
+    if (a.t > 0) return 'in'
+    next('out', 1.5)
+    s.love = LOVE
+    g.ev.push({ k: 'love', x: DOOR.x, y: DOOR.y })
+  }
+  else if (a.ph === 'out') {
+    const q = { x: DOOR.x - 25, y: DOOR.y + 52 }
+    const r = to(s, q, 110)
+    to(a, POST, 110)
+    g.dir = a.dir = 0
+    a.moving = dist(a, POST) > 3
+    if (r.d > 3 && a.t > 0) return 'walk'
+    next('bye', 5)
+  }
+  else if (a.ph === 'bye') {
+    const r = to(a, POST, 110)
+    a.moving = r.d > 3
+    a.dir = Math.atan2(s.x - a.x, s.y - a.y)
+    if (a.t <= 0) next('leave')
+  }
+  else if (a.ph === 'leave') {
+    const r = to(a, { x: BARN.x - 520, y: ROAD_Y + 75 }, 130)
+    a.dir = r.dir
+    a.moving = true
+    if (r.d < 4) next('away', 150 + Math.random() * 120)
+  }
+  return null
 }
 
 /** Állatok és műhelyek; hosszú távollét után is behozza a lemaradást. */
@@ -370,7 +462,7 @@ function chop(g, dt) {
     if (s.wild[id]) s.wild[id][i] = 1
     else (g.cut[id] ??= [])[i] = now + REGROW + Math.random() * 15
     // a nagy bokor három lombot ad
-    const got = Math.min(room(s), s.wild[id] ? 3 : 1)
+    const got = Math.max(0, Math.min(room(s), (s.wild[id] ? 3 : 1) * (s.love > 0 ? 2 : 1)))
     if (got) add(s.bag, 'leaf', got)
     g.ev.push({ k: 'cut', x: b.x, y: b.y, got })
     if (s.wild[id] && s.wild[id].filter(v => !v).length === 0) {
@@ -411,7 +503,7 @@ function customers(g, dt) {
     used.add(c.slot = i)
   }
   for (const c of g.cust) {
-    const to = c.leave ? { x: HOME.x - 900, y: ROAD_Y + 150 } : QUEUE[c.slot]
+    const to = c.leave ? { x: c.x - 100, y: ROAD_Y + 150 } : QUEUE[c.slot]
     const d = dist(c, to)
     c.moving = d > 4
     if (c.moving) {
@@ -463,8 +555,9 @@ export const cellStage = (g, p, v) => v <= 0 ? -1 : Math.min(1, Math.max(0, 1 - 
 function handle(g) {
   const { s, now } = g
   const R = reach(s)
-  const pick = (item, x, y) => {
+  const pick = (item, x, y, made) => {
     add(s.bag, item)
+    if (!made && s.love > 0 && room(s) > 0) add(s.bag, item)
     g.ev.push({ k: 'pick', x, y, item })
   }
   for (const id of s.own) {
@@ -520,7 +613,7 @@ function handle(g) {
       }
       if (q.out > 0 && room(s) > 0 && dist(spot(p, 'output'), s) < 58) {
         q.out--
-        pick(p.make, spot(p, 'output').x, spot(p, 'output').y)
+        pick(p.make, spot(p, 'output').x, spot(p, 'output').y, true)
       }
     }
     if (p.kind === 'home') {
@@ -676,6 +769,7 @@ export function restore(raw, now) {
     if ((o?.v !== 1 && o?.v !== 2) || !Array.isArray(o.own) || !o.own.includes('2,2') || !Number.isFinite(o.coins)) return null
     const base = newState(now)
     const s = { ...base, ...o, v: 2, up: { ...base.up, ...o.up }, name: String(o.name ?? '').slice(0, 20) }
+    s.love = Math.min(LOVE, Math.max(0, Number(o.love) || 0))
     s.own = [...new Set(o.own)].filter(id => BY_ID[id])
     // az 1. változat mentése: a telkek kész állapotban jönnek át, az állatok új helyre kerülnek
     if (o.v === 1) {

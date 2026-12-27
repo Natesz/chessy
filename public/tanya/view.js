@@ -2,7 +2,7 @@
 // így nincs külön jelenet, amit a játékállapottal össze kellene hangolni.
 import { BufferAttribute, CanvasTexture, Color, DirectionalLight, DynamicDrawUsage, Fog, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from './three.js'
 import { ANIMALS, ITEM_PARTS, mk, PARTS } from './models.js'
-import { BABY, bagCap, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing, wildBushes } from './sim.js'
+import { BABY, bagCap, BARN, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing, wildBushes } from './sim.js'
 import { DRESS, HAIR, money } from './look.js'
 
 const U = 1 / 50 // játékbeli egység → 3D egység
@@ -277,6 +277,7 @@ export function createView(canvas, labelBox) {
   }
   /** a → b ívben; a célpont lehet mozgó (függvény) */
   const arc = (key, a, b, o = {}) => fly({ key, mode: 'arc', x: a[0], y: a[1], z: a[2], from: a, to: typeof b === 'function' ? b : () => b, life: 0.42, h: 1.1, vr: 5, ...o })
+  const heart = (x, y, z, s = 0.8) => fly({ key: 'heart', mode: 'puff', x, y, z, vx: (random() - 0.5) * 0.5, vy: 0.7 + random() * 0.6, s: s * (0.8 + random() * 0.6), life: 1.3 + random() * 0.7, ry: (random() - 0.5) * 0.7 })
   const toBack = () => [back.x, back.y, back.z]
   let bend = 0
   let popT = -9
@@ -318,6 +319,8 @@ export function createView(canvas, labelBox) {
     else if (e.k === 'cash') arc('bill', [x + random() - 0.5, 0.35, z + random() * 0.6 - 0.3], toBack, { life: 0.34, h: 0.9 })
     else if (e.k === 'pay') arc('bill', toBack(), [x, 0.05, z], { life: 0.35 })
     else if (e.k === 'order') for (let i = 0; i < 9; i++) arc(i < (e.gold ?? 1) ? 'coin' : 'bill', [x, 0.9, z], toBack, { life: 0.6 + i * 0.05, h: 1.8, age: -i * 0.05 })
+    else if (e.k === 'heart') for (let i = 0; i < 5; i++) heart(x + (random() - 0.5) * 2, 0.9 + random() * 1.8, z + 0.95)
+    else if (e.k === 'love') for (let i = 0; i < 16; i++) heart(x + (random() - 0.5) * 1.6, 0.5 + random(), z + random() * 0.5)
     else if (e.k === 'baby' || e.k === 'open') burst('daisy', 14, x, 0.6, z, 3.4, { life: 1.1 })
     else if (e.k === 'ready') {
       for (let i = 0; i < 26; i++) fly({ key: 'puff', mode: 'puff', x: x + (random() - 0.5) * 7, y: 0.3, z: z + (random() - 0.5) * 6, vy: 0.8 + random(), s: 0.9 + random() * 0.8, life: 0.9 + random() * 0.5 })
@@ -381,7 +384,7 @@ export function createView(canvas, labelBox) {
         p.z += p.vz * dt
         s *= sin(min(1, k) * PI) * (0.6 + k)
       }
-      if (p.age < p.life && s > 0.01) put(p.key, p.x, p.y, p.z, s, p.ry, p.key === 'puff' ? 0 : p.ry * 0.6, 0, p.color)
+      if (p.age < p.life && s > 0.01) put(p.key, p.x, p.y, p.z, s, p.ry, p.key === 'puff' ? 0 : p.key === 'heart' ? -0.6 : p.ry * 0.6, 0, p.color)
     }
     parts = parts.filter(p => p.age < p.life)
   }
@@ -424,8 +427,9 @@ export function createView(canvas, labelBox) {
     on('arm', body, -0.23, 0.8, 0, 1, 0, r[0], -r[1], top)
     on('arm', body, 0.23, 0.8, 0, 1, 0, l[0], -l[1], top)
     const head = new Matrix4().multiplyMatrices(base, M(0, 0.84, 0, yaw * 0.3, o.moving ? -0.06 : sin(t * 1.4) * 0.04))
-    on('head', head, 0, 0, 0)
-    on('hairTop', head, 0, 0, 0, 1, 0, 0, 0, o.hair)
+    on(o.head ?? 'head', head, 0, 0, 0)
+    if (o.print) on(o.print, body, 0, 0, 0)
+    on(o.short ? 'hairShort' : 'hairTop', head, 0, 0, 0, 1, 0, 0, 0, o.hair)
     if (o.long) on('hairLong', head, 0, 0.02, 0, 1, 0, (o.moving ? 0.22 : 0) + sin(t * (o.moving ? 12 : 2)) * 0.05, run * 0.05, o.hair)
     if (o.hat === 'straw') {
       on('straw', head, 0, 0.01, 0, 1, 0, -0.16)
@@ -603,7 +607,7 @@ export function createView(canvas, labelBox) {
     const h = at('house')
     put('house', h.x * U, 0, h.y * U, 1.05, 0.12)
     if (random() < 0.03) fly({ key: 'puff', mode: 'puff', x: h.x * U + 0.6, y: 2.8, z: h.y * U - 0.5, vx: 0.2, vy: 0.6, s: 0.3, life: 2 })
-    put('oak', (HOME.x - 235) * U, 0, (HOME.y + 228) * U, 1.1)
+    barn(g)
     put('crate', (HOME.x - 70) * U, 0, (HOME.y - 215) * U, 0.9, 0.3)
     put('crate', (HOME.x - 58) * U, 0, (HOME.y - 175) * U, 0.7, 0.9)
     const b = at('board')
@@ -625,6 +629,28 @@ export function createView(canvas, labelBox) {
     const bills = min(72, ceil(Math.sqrt(s.cash) * 1.5))
     for (let n = 0; n < bills; n++) put('bill', c.x * U + (n % 2 - 0.5) * 0.52, 0.09 + floor(n / 8) * 0.085, c.y * U - 0.4 + (floor(n / 2) % 4) * 0.27, 1.05, (hash(n, 9) - 0.5) * 0.14)
     if (s.cash > 0) label('cash', c.x * U, 0.5 + floor(bills / 8) * 0.085, c.y * U - 0.3, 'cash', ['bill', money(s.cash)])
+  }
+
+  // ── pajta és Atesz ──
+  let shut = 0
+  function barn(g) {
+    const a = g.atesz
+    const x = BARN.x * U
+    const z = BARN.y * U
+    shut = lerp(shut, a.ph === 'in' ? 1 : 0, 0.14)
+    put('barn', x, 0, z)
+    put('hay', x, 0, z)
+    const open = (1 - shut) * 2.5
+    put('barnDoor', x - 0.56, 0, z + 0.86 + shut * 0.16, 1, -open)
+    put('barnDoor', x + 0.56, 0, z + 0.86 + shut * 0.16, 1, PI + open)
+    put('bale', x - 1.0, 0, z + 1.35, 1.2, 0.2)
+    put('bale', x - 1.45, 0, z + 1.15, 1.2, -0.3)
+    put('bale', x - 1.2, 0.34, z + 1.22, 1.2, 0.5)
+    if (a.ph === 'away' || a.ph === 'in') return
+    a.vd = (a.vd ?? a.dir) + turn(a.vd ?? a.dir, a.dir) * 0.18
+    person({ x: a.x * U, z: a.y * U, dir: a.vd, t: g.t, moving: a.moving, top: '#26486e', print: 'king', pants: '#4a4a55', hair: '#54331c', head: 'headA', short: true, s: 1.12 })
+    label('atesz', a.x * U, 1.8, a.y * U, 'dark', [a.ph === 'wait' ? '\u{1F497} Atesz' : ' Atesz'])
+    if (a.ph === 'wait') put('ring', a.x * U, 0.02, a.y * U, 1 + sin(g.t * 4) * 0.06, 0, 0, 0, '#ff8fb0')
   }
 
   const LOOKS = ['#e8574b', '#3f8fd8', '#4fae5a', '#f2a93b', '#8e6fd8', '#ee7fa8', '#3fb5b0']
@@ -651,7 +677,7 @@ export function createView(canvas, labelBox) {
       const own = s.own.includes(p.id)
       if ((own && !s.wild[p.id]) || p.x + P / 2 < x0 || p.x - P / 2 > x1 || p.y + P / 2 < y0 || p.y - P / 2 > y1) continue
       ;(own ? wildBushes(p) : bushes(p)).forEach((b, i) => {
-        if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) return
+        if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1 || (abs(b.x - BARN.x) < 85 && abs(b.y - BARN.y) < 75)) return
         if (!standing(g, p.id, i)) {
           if (own) return
           // az erdő szélén a tuskóból lassan visszanő
@@ -688,7 +714,7 @@ export function createView(canvas, labelBox) {
       const off = 212 + hash(p.r, p.c, i + 50) * 38
       const x = e < 2 ? along : e === 2 ? off : -off
       const y = e < 2 ? (e ? off : -off) : along
-      if (abs(x) < 45 || abs(y) < 45 || (p === HOME && y > 150 && x > 20)) continue
+      if (abs(x) < 45 || abs(y) < 45 || hypot(p.x + x - BARN.x, p.y + y - BARN.y) < 95 || (p === HOME && y > 150 && x > 20)) continue
       const k = hash(i, p.c, p.r + 3)
       put(k < 0.55 ? 'tuft' : k < 0.88 ? 'daisy' : 'rock', (p.x + x) * U, 0, (p.y + y) * U, 1.1 + k * 0.5, i * 2, 0, 0, k > 0.7 && k < 0.88 ? '#ffd9e8' : undefined)
     }
@@ -752,10 +778,12 @@ export function createView(canvas, labelBox) {
     g.pose = g.tool === 'machete' ? (g.chopping ? 'machete' : null) : age < 0.45 ? g.tool : null
     heading = g.photo ? g.photo.dir ?? 0 : heading + turn(heading, g.dir) * (1 - Math.exp(-dt * 16))
     bend = lerp(bend, g.moving ? 1 : 0, 1 - Math.exp(-dt * 5))
-    const me = person({ x: px, z: pz, dir: heading, t: g.t, moving: g.moving, dress: true, top: DRESS[s.dress] ?? DRESS[0], pants: '#fbd5b3', hair: HAIR[s.hair] ?? HAIR[0], long: true, hat: 'straw', pose: g.pose, swing: g.swing })
-    load(me, s.bag, bagCap(s), g.t)
+    const inside = g.atesz.ph === 'in'
+    const me = inside ? M(px, 0, pz) : person({ x: px, z: pz, dir: heading, t: g.t, moving: g.moving, dress: true, top: DRESS[s.dress] ?? DRESS[0], pants: '#fbd5b3', hair: HAIR[s.hair] ?? HAIR[0], long: true, hat: 'straw', pose: g.pose, swing: g.swing })
+    if (!inside) load(me, s.bag, bagCap(s), g.t)
     back.set(0, 0.9, -0.37).applyMatrix4(me)
-    put('disc', px, 0.01, pz, (g.pose === 'machete' ? chopReach(s) : reach(s)) * U * 2)
+    if (s.love > 0 && random() < dt * 6) heart(px - sin(heading) * 0.35 + (random() - 0.5) * 0.7, 0.8 + random() * 0.7, pz - cos(heading) * 0.35, 0.6)
+    if (!inside) put('disc', px, 0.01, pz, (g.pose === 'machete' ? chopReach(s) : reach(s)) * U * 2)
     if (g.moving && random() < 0.25) fly({ key: 'puff', mode: 'puff', x: px - sin(heading) * 0.25, y: 0.08, z: pz - cos(heading) * 0.25, vy: 0.3, s: 0.22, life: 0.45, color: '#fff3dc' })
 
     for (const p of PARCELS) {

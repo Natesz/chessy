@@ -194,13 +194,13 @@ let hudKey = ''
 function hud() {
   const s = g.s
   const tut = started ? TUT[s.tut] : null
-  const key = JSON.stringify([s.coins, s.gold, tut?.n?.(s), s.bag, s.lock, s.up, s.orders, s.tut, s.sound, started])
+  const key = JSON.stringify([s.coins, s.gold, tut?.n?.(s), s.bag, s.lock, s.up, s.orders, s.tut, s.sound, started, Math.ceil(s.love)])
   if (key === hudKey) return
   hudKey = key
   $('coins').replaceChildren(icon('bill'), money(s.coins))
   $('gold').replaceChildren(icon('coin'), money(s.gold))
   const n = count(s.bag)
-  $('bag').replaceChildren(withIcon('span', n >= bagCap(s) ? 'full' : '', 'basket', `${n}/${bagCap(s)}`), ...Object.entries(s.bag).map(([k, v]) => {
+  $('bag').replaceChildren(withIcon('span', n >= bagCap(s) ? 'full' : '', 'basket', `${n}/${bagCap(s)}`), ...(s.love > 0 ? [el('span', '', `💗 ${Math.ceil(s.love)}`)] : []), ...Object.entries(s.bag).map(([k, v]) => {
     const b = withIcon('button', s.lock[k] ? 'locked' : '', k, `${v}${s.lock[k] ? '🔒' : ''}`)
     b.setAttribute('aria-label', `${ITEMS[k].n}: ${v} db${s.lock[k] ? ', nem eladó' : ''}`)
     b.onclick = () => {
@@ -300,6 +300,7 @@ function menuSheet() {
       'Az állatok az etetőből esznek. 12 termék után kicsijük születik, telkenként legfeljebb 8 állat lehet.',
       'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
       'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és cica vehető.',
+      'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála.',
       'Koppints egy terményre a kosárban, ha nem akarod eladni.',
     ]) h.append(el('p', '', t))
     const d = el('details')
@@ -432,6 +433,12 @@ function events() {
       tick(620)
     }
     else if (e.k === 'pay') tick(240)
+    else if (e.k === 'atesz') toast('💗 Atesz megérkezett a pajtához!', 3500)
+    else if (e.k === 'heart') beep(520 + Math.random() * 260, 0.16, 0.035, 'triangle')
+    else if (e.k === 'love') {
+      toast('💗 Noémi szárnyal! Gyorsabb, duplán szed, és több fér nála.', 4000)
+      fanfare()
+    }
     else if (e.k === 'baby') {
       pop(e.x, e.y, '💕')
       toast('Kisállat született!')
