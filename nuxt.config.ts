@@ -10,6 +10,8 @@ export default defineNuxtConfig({
   typescript: {
     strict: true,
   },
+  // Noémi tanyája: önálló, statikus játék a public/tanya mappában (forrása: ../Tanya/www)
+  routeRules: { '/tanya': { redirect: '/tanya/index.html' } },
   runtimeConfig: {
     // szobatakarítás-kapu: NUXT_NTFY_TOPIC (titkos csatornanév), NUXT_NTFY_TOKEN (nem kötelező)
     ntfyTopic: '',

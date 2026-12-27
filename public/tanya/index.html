@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kis Tanya</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5c9f52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kis Tanya">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="top">
+    <div id="coins" class="pill"></div>
+    <div class="btns">
+      <button id="shopBtn" aria-label="Fejlesztések">🛠️</button>
+      <button id="menuBtn" aria-label="Menü">☰</button>
+    </div>
+  </div>
+  <div id="orders"></div>
+  <div id="tip" hidden></div>
+  <div id="bag"></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="start">
+  <div class="card">
+    <h1>Noémi tanyája</h1>
+    <div id="look"></div>
+    <div id="install" hidden>
+      <b>Tedd ki a telefonodra!</b>
+      <ol>
+        <li>Koppints a Safariban a <b>Megosztás</b> gombra (négyzet, felfelé nyíllal). Ha nem látod, előbb a <b>⋯</b> gombra.</li>
+        <li>Válaszd a <b>Főképernyőhöz adás</b> lehetőséget.</li>
+        <li>Indítsd a <b>Kis Tanya</b> ikonról. Internet nélkül is megy.</li>
+      </ol>
+      <small>Az ikonról indított játék saját mentést kap, ezért érdemes ott kezdeni.</small>
+    </div>
+    <button id="play">▶ Kezdjük!</button>
+  </div>
+</div>
+<div id="sheet" hidden>
+  <div class="card">
+    <header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Bezárás">✕</button></header>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

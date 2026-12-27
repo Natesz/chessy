@@ -6,12 +6,12 @@ test.describe.configure({ mode: 'parallel' })
 
 async function openSneak(page: Page) {
   await page.addInitScript(() => {
-    localStorage.setItem('pityu:szoba', JSON.stringify({ day: new Date().toLocaleDateString('sv-SE'), ok: true, id: '' }))
     localStorage.setItem('pityu:stars', JSON.stringify({ nap1: 1, nap2: 1, nap3: 1, repules: 1, csille: 1, suti: 1 }))
   })
   await page.goto('/pityu-es-bob')
   await page.getByRole('button', { name: /alszik a T-Rex/ }).click()
   await page.getByRole('button', { name: '▶ START' }).click()
+  await page.getByRole('button', { name: 'Igen, rend van!' }).click()
   await expect(page.locator('canvas')).toBeVisible()
 }
 

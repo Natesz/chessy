@@ -3,13 +3,9 @@ import { expect, test, type Page } from '@playwright/test'
 const start = async (page: Page, level: RegExp) => {
   await page.getByRole('button', { name: level }).click()
   await page.getByRole('button', { name: '▶ START' }).click()
+  await page.getByRole('button', { name: 'Igen, rend van!' }).click()
   await expect(page.locator('canvas')).toBeVisible()
 }
-
-// a mai engedély megvan, a játék rögtön nyílik
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('pityu:szoba', JSON.stringify({ day: new Date().toLocaleDateString('sv-SE'), ok: true, id: '' })))
-})
 
 test.describe('Pityu és Bob', () => {
   test('a régi link átvisz, zárolt pályák, az első nap elindul, gombok és billentyűk hiba nélkül', async ({ page }) => {

@@ -8,8 +8,6 @@ useHead({ title: 'Pityu és Bob 🦖' })
 
 <template>
   <ClientOnly>
-    <GameRoomGate name="Pityu" store-key="pityu">
-      <GameDayGame :gift="PITYU_GIFT" :levels="PITYU_LEVELS" :rivals="PITYU_RIVALS" store-key="pityu" />
-    </GameRoomGate>
+    <GameDayGame :gift="PITYU_GIFT" :levels="PITYU_LEVELS" :rivals="PITYU_RIVALS" store-key="pityu" room-reminder />
   </ClientOnly>
 </template>

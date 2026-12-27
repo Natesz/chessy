@@ -9,13 +9,15 @@ const props = defineProps<{
   levels: LevelInfo[]
   rivals: Rival[]
   storeKey: string
+  /** Szobarend-emlékeztető minden pálya előtt */
+  roomReminder?: boolean
 }>()
 const PATRIK_GIFT = props.gift
 const isRose = props.gift.theme === 'rose'
 const sigColor = isRose ? '#f9a8d4' : '#67e8f9'
 const PATRIK_LEVELS = props.levels
 
-type Screen = 'menu' | 'intro' | 'play' | 'result' | 'final'
+type Screen = 'menu' | 'intro' | 'room' | 'play' | 'result' | 'final'
 const screen = ref<Screen>('menu')
 const current = ref(0)
 const info = computed(() => PATRIK_LEVELS[current.value]!)
@@ -77,6 +79,13 @@ const input: GameInput = { left: false, right: false, up: false, down: false, ac
 function start(i: number) {
   current.value = i
   screen.value = 'intro'
+}
+
+const roomLater = ref(false)
+function begin() {
+  if (!props.roomReminder) return play()
+  roomLater.value = false
+  screen.value = 'room'
 }
 
 /** Minden irány és gomb elengedése, hogy semmi ne ragadjon be az előző pályáról. */
@@ -298,11 +307,29 @@ async function fullscreen() {
         🎮 {{ info.controls }}
       </p>
       <div class="flex flex-wrap gap-3">
-        <button class="pixel rounded-xl bg-cyan-400 px-5 py-3 text-xs text-slate-900 hover:bg-cyan-300" @click="play">
+        <button class="pixel rounded-xl bg-cyan-400 px-5 py-3 text-xs text-slate-900 hover:bg-cyan-300" @click="begin">
           ▶ START
         </button>
         <button class="rounded-xl bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600" @click="screen = 'menu'">
           Vissza
+        </button>
+      </div>
+    </section>
+
+    <!-- Szobarend-emlékeztető -->
+    <section v-else-if="screen === 'room'" class="flex w-full max-w-xl flex-col items-center gap-5 rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-6 text-center">
+      <p class="text-6xl">
+        🦖🧹
+      </p>
+      <h2 class="text-2xl font-extrabold">
+        {{ roomLater ? 'Pakolj el gyorsan, Bob megvár!' : `${PATRIK_GIFT.name}, elpakoltál a szobádban?` }}
+      </h2>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button class="rounded-xl bg-cyan-400 px-6 py-3 text-lg font-extrabold text-slate-900 hover:bg-cyan-300" @click="play">
+          {{ roomLater ? 'Kész, rend van!' : 'Igen, rend van!' }}
+        </button>
+        <button v-if="!roomLater" class="rounded-xl bg-slate-700 px-6 py-3 text-lg font-bold hover:bg-slate-600" @click="roomLater = true">
+          Még nem
         </button>
       </div>
     </section>

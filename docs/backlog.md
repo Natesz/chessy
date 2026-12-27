@@ -331,3 +331,12 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - patch-03 (`docs/plans/iter-11-patch-03-uj-palyak-fektetett-telefon.md`): öt új pálya (csille, sütielkapás, tojásmentés, toronyépítés, vulkán); fektetett telefonon teljes képernyős játék, elérhető gombokkal
 - patch-04 (`docs/plans/iter-11-patch-04-szobatakaritas-kapu.md`): napi szobatakarítás-kérdés, felnőtt engedélyezi telefonos értesítésből
 - patch-05: a pálya végén nyomva tartott nyíl nem ragad be a következő pályára (`DayGame.vue`, mindhárom ajándékjáték); teszt: `tests/e2e/beragadt-gomb.spec.ts`
+- patch-06: a szobás kérdés egyszerű emlékeztető lett, minden pálya előtt (`DayGame` `roomReminder`); a felnőtt-engedélyes kapu (`RoomGate.vue`, `szoba-kerdes.post.ts`) megmaradt, de most nincs bekötve
+
+---
+
+## Iteráció 12 – Noémi tanyája
+
+**Státusz:** ✅ Első változat
+
+- `/tanya`: önálló, statikus farmos játék iPhone főképernyőre (`public/tanya`); forrása a testvérmappa `../Tanya/www`, onnan kell átmásolni, és minden változáskor növelni az `sw.js` `VERSION`-t
