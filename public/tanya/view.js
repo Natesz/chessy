@@ -2,7 +2,7 @@
 // így nincs külön jelenet, amit a játékállapottal össze kellene hangolni.
 import { BufferAttribute, CanvasTexture, Color, DirectionalLight, DynamicDrawUsage, Fog, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from './three.js'
 import { ANIMALS, ITEM_PARTS, mk, PARTS } from './models.js'
-import { BABY, bagCap, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing } from './sim.js'
+import { BABY, bagCap, bushes, BY_ID, cellsOf, cellStage, chopReach, count, FOOD_MAX, hash, HOME, N, P, PARCELS, pads, reach, ROAD, ROAD_Y, spot, standing, wildBushes } from './sim.js'
 import { DRESS, HAIR, money } from './look.js'
 
 const U = 1 / 50 // játékbeli egység → 3D egység
@@ -290,7 +290,7 @@ export function createView(canvas, labelBox) {
     if (e.k === 'cut') {
       burst('chip', 7, x, 0.6, z, 2.4)
       burst('bush', 2, x, 0.4, z, 1.8, { s: 0.3, life: 0.5 })
-      if (e.got) arc('leaf', [x, 0.6, z], toBack, { life: 0.5, h: 1.4 })
+      for (let i = 0; i < e.got; i++) arc('leaf', [x, 0.6, z], toBack, { life: 0.5 + i * 0.08, h: 1.4 })
     }
     else if (e.k === 'plant') {
       const px = s.x * U + sin(g.dir) * 0.3
@@ -650,7 +650,7 @@ export function createView(canvas, labelBox) {
     for (const p of PARCELS) {
       const own = s.own.includes(p.id)
       if ((own && !s.wild[p.id]) || p.x + P / 2 < x0 || p.x - P / 2 > x1 || p.y + P / 2 < y0 || p.y - P / 2 > y1) continue
-      bushes(p).forEach((b, i) => {
+      ;(own ? wildBushes(p) : bushes(p)).forEach((b, i) => {
         if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) return
         if (!standing(g, p.id, i)) {
           if (own) return

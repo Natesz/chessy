@@ -1,5 +1,5 @@
 // Hartyan Farm – játékciklus, irányítás, felület, mentés, hang.
-import { away, bagCap, bushes, BY_ID, buyUpgrade, count, ITEMS, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, standing, step, UPGRADES, upCost } from './sim.js'
+import { away, bagCap, BY_ID, buyUpgrade, count, ITEMS, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, standing, step, UPGRADES, upCost, wildBushes } from './sim.js'
 import { DRESS, HAIR, money, person } from './look.js'
 import { createView } from './view.js'
 
@@ -151,7 +151,7 @@ function wildGoal(s) {
   const id = Object.keys(s.wild)[0]
   if (!id) return null
   const d = b => Math.hypot(b.x - s.x, b.y - s.y)
-  return bushes(BY_ID[id]).filter((_, i) => standing(g, id, i)).reduce((a, b) => !a || d(b) < d(a) ? b : a, null)
+  return wildBushes(BY_ID[id]).filter((_, i) => standing(g, id, i)).reduce((a, b) => !a || d(b) < d(a) ? b : a, null)
 }
 const has = (s, k) => s.bag[k] ?? 0
 /** t: szöveg, i: ikon, n: hol tart, at: ide mutat a nyíl, ok: kész */

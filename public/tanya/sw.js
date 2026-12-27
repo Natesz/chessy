@@ -1,5 +1,5 @@
 // Internet nélküli működés. HA BÁRMELYIK FÁJL VÁLTOZIK, a VERSION számot növelni kell!
-const VERSION = 'tanya-5'
+const VERSION = 'tanya-6'
 const FILES = ['index.html', 'style.css', 'main.js', 'sim.js', 'view.js', 'models.js', 'look.js', 'three.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 // Csak akkor vált új verzióra, ha minden fájl épségben megjött: kitételkor a szerver pár másodpercig
 // egy hiányzó .js helyett is adhat HTML-oldalt, azt nem szabad elmenteni.

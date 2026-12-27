@@ -111,17 +111,24 @@ export function cellPos(p) {
 const CELLS = Object.fromEntries(PARCELS.filter(p => p.kind === 'field' || p.kind === 'home').map(p => [p.id, cellPos(p)]))
 export const cellsOf = id => CELLS[id]
 
-// ── bozót: telkenként 9 × 9 bokor, mindig ugyanott ──
+// ── bozót: az erdőben telkenként 9 × 9 bokor, a megvett telken 5 × 5 nagyobb; mindig ugyanott ──
 export const hash = (a, b, c = 0) => {
   const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
   return h - Math.floor(h)
 }
-export const BUSH = 81
+export const BUSH = 25
 const bushCache = {}
-export const bushes = p => bushCache[p.id] ??= Array.from({ length: BUSH }, (_, i) => ({
+export const bushes = p => bushCache[p.id] ??= Array.from({ length: 81 }, (_, i) => ({
   x: p.x + (i % 9 - 4) * 57 + (hash(p.c, p.r, i) - 0.5) * 24,
   y: p.y + (Math.floor(i / 9) - 4) * 57 + (hash(p.r, p.c, i + 99) - 0.5) * 24,
   s: 0.8 + hash(i, p.c, p.r) * 0.5,
+}))
+const wildCache = {}
+/** A megvett telken kivágandó, nagyobb bokrok. */
+export const wildBushes = p => wildCache[p.id] ??= Array.from({ length: BUSH }, (_, i) => ({
+  x: p.x + (i % 5 - 2) * 98 + (hash(p.c, p.r, i) - 0.5) * 30,
+  y: p.y + (Math.floor(i / 5) - 2) * 98 + (hash(p.r, p.c, i + 99) - 0.5) * 30,
+  s: 1.45 + hash(i, p.c, p.r) * 0.45,
 }))
 const REGROW = 35
 /** Áll-e még az i. bokor? A megvett telken végleg kivágható, az erdő szélén visszanő. */
@@ -344,7 +351,7 @@ function chop(g, dt) {
   const near = []
   for (const p of PARCELS) {
     if (Math.abs(p.x - s.x) > P / 2 + R || Math.abs(p.y - s.y) > P / 2 + R || (s.own.includes(p.id) && !s.wild[p.id])) continue
-    bushes(p).forEach((b, i) => standing(g, p.id, i) && dist(b, s) < R && near.push([p.id, i, b]))
+    ;(s.wild[p.id] ? wildBushes(p) : bushes(p)).forEach((b, i) => standing(g, p.id, i) && dist(b, s) < R && near.push([p.id, i, b]))
   }
   if (near.length) {
     g.tool = 'machete'
@@ -362,10 +369,11 @@ function chop(g, dt) {
   for (const [id, i, b] of near) {
     if (s.wild[id]) s.wild[id][i] = 1
     else (g.cut[id] ??= [])[i] = now + REGROW + Math.random() * 15
-    const got = room(s) > 0
-    if (got) add(s.bag, 'leaf')
+    // a nagy bokor három lombot ad
+    const got = Math.min(room(s), s.wild[id] ? 3 : 1)
+    if (got) add(s.bag, 'leaf', got)
     g.ev.push({ k: 'cut', x: b.x, y: b.y, got })
-    if (s.wild[id] && s.wild[id].filter(v => !v).length <= 2) {
+    if (s.wild[id] && s.wild[id].filter(v => !v).length === 0) {
       finishParcel(s, id, now)
       g.ev.push({ k: 'ready', x: BY_ID[id].x, y: BY_ID[id].y, t: BY_ID[id].name })
     }
