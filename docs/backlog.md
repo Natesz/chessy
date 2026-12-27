@@ -330,3 +330,4 @@ Ez a fájl minden iteráció és patch után frissítendő. Rögzíti, mi kész�
 - patch-02 (`docs/plans/iter-11-patch-02-pityu-es-bob-hatan.md`): a hős Pityu, új cím `/pityu-es-bob`, fa és gyémánt, 1–5 tárhely és Q lerakás, három építési hely, malacok, 4. pálya: nyilazás dinókra Bob hátáról
 - patch-03 (`docs/plans/iter-11-patch-03-uj-palyak-fektetett-telefon.md`): öt új pálya (csille, sütielkapás, tojásmentés, toronyépítés, vulkán); fektetett telefonon teljes képernyős játék, elérhető gombokkal
 - patch-04 (`docs/plans/iter-11-patch-04-szobatakaritas-kapu.md`): napi szobatakarítás-kérdés, felnőtt engedélyezi telefonos értesítésből
+- patch-05: a pálya végén nyomva tartott nyíl nem ragad be a következő pályára (`DayGame.vue`, mindhárom ajándékjáték); teszt: `tests/e2e/beragadt-gomb.spec.ts`

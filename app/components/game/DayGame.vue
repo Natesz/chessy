@@ -79,7 +79,16 @@ function start(i: number) {
   screen.value = 'intro'
 }
 
+/** Minden irány és gomb elengedése, hogy semmi ne ragadjon be az előző pályáról. */
+function resetInput() {
+  input.left = input.right = input.up = input.down = input.action = false
+  input.pointer = null
+  input.pressed.clear()
+  input.codes.clear()
+}
+
 function play() {
+  resetInput()
   screen.value = 'play'
   domKey.value++
   if (info.value.dom) return
@@ -153,6 +162,8 @@ function onKey(e: KeyboardEvent, down: boolean) {
     return
   }
   const k = KEYMAP[e.code]
+  // az elengedés mindig számít, akkor is, ha közben véget ért a pálya
+  if (k && !down) input[k] = false
   if (!k || screen.value !== 'play' || info.value.dom) return
   e.preventDefault()
   if (down && !input[k]) input.pressed.add(k)
@@ -163,10 +174,12 @@ const ku = (e: KeyboardEvent) => onKey(e, false)
 onMounted(() => {
   window.addEventListener('keydown', kd)
   window.addEventListener('keyup', ku)
+  window.addEventListener('blur', resetInput)
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', kd)
   window.removeEventListener('keyup', ku)
+  window.removeEventListener('blur', resetInput)
   cancelAnimationFrame(raf)
 })
 
