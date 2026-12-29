@@ -84,11 +84,13 @@ export function createView(canvas, labelBox) {
   const glow = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false })
   const faint = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false })
 
+  const cloud = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false })
+
   // ── példányosított rajzolás ──
   const batch = {}
   function grow(k, cap) {
     const old = batch[k]
-    const own = { puff: glow, ring: glow, streak: glow, disc: faint }[k]
+    const own = { puff: glow, ring: glow, streak: glow, disc: faint, uveg: faint, felho: cloud }[k]
     const m = new InstancedMesh(old?.mesh.geometry ?? geo[k](), own ?? mat, cap)
     m.instanceMatrix.setUsage(DynamicDrawUsage)
     m.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3)
@@ -119,6 +121,9 @@ export function createView(canvas, labelBox) {
   const put = (k, x, y, z, s = 1, ry = 0, rx = 0, rz = 0, color) => add(k, M(x, y, z, ry, rx, rz, s, s, s, tmp), color)
   /** Szülőhöz képest elhelyezett részlet. */
   const on = (k, base, x, y, z, s = 1, ry = 0, rx = 0, rz = 0, color) => add(k, tmp.multiplyMatrices(base, M(x, y, z, ry, rx, rz, s, s, s, tmp2)), color)
+
+  /** Szülőhöz képest elhelyezett, tetszőleges méretű doboz. */
+  const bx = (base, x, y, z, sx, sy, sz, color, k = 'cube') => add(k, tmp.multiplyMatrices(base, M(x, y, z, 0, 0, 0, sx, sy, sz, tmp2)), color)
 
   // ── ikonok: a termékek a feliratokban is ugyanazok a 3D-alakok ──
   const icons = {}
@@ -258,7 +263,14 @@ export function createView(canvas, labelBox) {
       }))
     }
     if (num !== undefined) l.bar.style.setProperty('--p', `${Math.round(num * 100)}%`)
-    l.el.style.transform = `translate(${((v3.x + 1) / 2 * W).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) scale(${scale.toFixed(3)})`
+    let px = (v3.x + 1) / 2 * W
+    if (cls === 'say') {
+      // a beszédbuborék ne lógjon ki a képernyőről
+      l.wide = l.sized === key ? l.wide : l.el.offsetWidth
+      l.sized = key
+      px = max(l.wide / 2 + 6, min(W - l.wide / 2 - 6, px))
+    }
+    l.el.style.transform = `translate(${px.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) scale(${scale.toFixed(3)})`
     l.used = true
   }
 
@@ -334,6 +346,17 @@ export function createView(canvas, labelBox) {
     }
   }
 
+  /** Zöld felhő: Atesz mögül gomolyog elő, szétterül, és lassan felszáll. */
+  function fart(e) {
+    const x = e.x * U - sin(e.dir) * 0.35
+    const z = e.y * U - cos(e.dir) * 0.35
+    for (let i = 0; i < 20; i++) {
+      const a = random() * PI * 2
+      const v = 0.15 + random() * 0.45
+      fly({ key: 'felho', mode: 'gas', x, y: 0.5 + e.up + random() * 0.3, z, vx: -sin(e.dir) * 0.5 + cos(a) * v, vz: -cos(e.dir) * 0.5 + sin(a) * v, vy: 0.22 + random() * 0.38, s: 0.55 + random() * 0.55, life: 2.6 + random() * 1.6, age: -i * 0.035, color: ['#7fd13a', '#9be04a', '#5fb52e', '#b6e65a'][i % 4] })
+    }
+  }
+
   function particles(dt) {
     for (const p of parts) {
       p.age += dt
@@ -381,13 +404,22 @@ export function createView(canvas, labelBox) {
         p.y = lerp(p.from[1], q[1], e) + sin(e * PI) * p.h
         p.z = lerp(p.from[2], q[2], e)
       }
+      else if (p.mode === 'gas') {
+        const drag = 1 - min(1, 0.8 * dt)
+        p.vx *= drag
+        p.vz *= drag
+        p.x += p.vx * dt
+        p.y += p.vy * dt
+        p.z += p.vz * dt
+        s *= min(1, k * 7) * (0.7 + k * 0.7) * min(1, (1 - k) * 3)
+      }
       else {
         p.x += p.vx * dt
         p.y += p.vy * dt
         p.z += p.vz * dt
         s *= sin(min(1, k) * PI) * (0.6 + k)
       }
-      if (p.age < p.life && s > 0.01) put(p.key, p.x, p.y, p.z, s, p.ry, p.key === 'puff' ? 0 : p.key === 'heart' ? -0.6 : p.ry * 0.6, 0, p.color)
+      if (p.age < p.life && s > 0.01) put(p.key, p.x, p.y, p.z, s, p.ry, p.key === 'puff' || p.key === 'felho' || p.key === 'hang' ? 0 : p.key === 'heart' ? -0.6 : p.ry * 0.6, 0, p.color)
     }
     parts = parts.filter(p => p.age < p.life)
   }
@@ -422,9 +454,18 @@ export function createView(canvas, labelBox) {
       r = [-1.2 + sin(t * 9) * 0.25, 0.1 + cos(t * 9) * 0.2]
       l = [-1.2 - sin(t * 9) * 0.25, 0.1 + cos(t * 9) * 0.2]
     }
+    else if (o.pose === 'joga') r = l = [-2.85, 0.18 + sin(t * 1.2) * 0.12]
+    else if (o.pose === 'zongora') {
+      r = [-1.15 + sin(t * 11) * 0.12, 0.05]
+      l = [-1.15 + sin(t * 8 + 1) * 0.12, 0.05]
+    }
+    else if (o.pose === 'zuhany') {
+      r = [-2.5 + sin(t * 8) * 0.2, -0.25]
+      l = [-2.5 - sin(t * 8) * 0.2, -0.25]
+    }
     else if (o.pose === 'sit') r = l = [-0.7, 0.05]
     else if (o.pose === 'carry') r = l = [-1.15, 0]
-    const sit = o.pose === 'sit' ? -1.35 : 0
+    const sit = o.pose === 'sit' || o.pose === 'zongora' || o.pose === 'joga' ? -1.35 : 0
     on('leg', base, -0.1, 0.42, 0, 1, 0, sit + run * 0.85, 0, o.pants)
     on('leg', base, 0.1, 0.42, 0, 1, 0, sit - run * 0.85, 0, o.pants)
     const body = new Matrix4().multiplyMatrices(base, M(0, 0, 0, yaw))
@@ -516,6 +557,7 @@ export function createView(canvas, labelBox) {
     const vac = g.pose === 'vac'
     const tall = TALL.has(p.item)
     const small = home ? 0.86 : 1
+    const vine = p.item === 'grape'
     cellsOf(p.id).forEach((q, i) => {
       const st = cellStage(g, p, g.s.cells[p.id][i])
       const x = q.x * U
@@ -529,6 +571,16 @@ export function createView(canvas, labelBox) {
           const a = j * 1.05 + i
           put(p.item, x + cos(a) * 0.46, 0.72 + (j % 3) * 0.2, z + 0.4 + sin(a) * 0.46, min(1, st) * 0.62, a)
         }
+        return
+      }
+      if (vine) {
+        // karók között kifeszített dróton nő, a fürtök a levelek alatt lógnak
+        put('karo', x, 0.08, z, grown)
+        if (i % 5 === 4) put('karo', x + 0.04, 0.08, z, grown * 0.999, PI)
+        if (st < 0) return
+        const lean = near ? sin(g.t * 40 + i) * 0.05 : wind * 0.3
+        put('toke', x, 0.08, z, (0.25 + min(1, st) * 0.75) * (st >= 1 ? 1 + sin(g.t * 3 + i) * 0.015 : 1), 0, lean)
+        if (st > 0.5) for (let j = 0; j < 4; j++) put('grape', x - 0.42 + j * 0.29, 0.36 + (j % 2) * 0.16, z + 0.14, min(1, (st - 0.4) * 1.7) * 1.05, hash(i, j) - 0.5, lean)
         return
       }
       if (st < 0) return
@@ -563,7 +615,8 @@ export function createView(canvas, labelBox) {
       for (let i = 0; i < 4; i++) put('hive', x - 2.4 + i * 1.6, 0, z - 1.7, grown)
       for (let i = 0; i < 14; i++) put('daisy', x - 3 + hash(i, 1) * 6, 0, z - 0.8 + hash(i, 2) * 2.8, 1.5, i, 0, 0, ['#ff9ec2', '#ffffff', '#c9a4ff'][i % 3])
     }
-    else put('coop', x - 2, 0, z - 3.3, grown * (bird ? 1.1 : 1.5))
+    else put('coop', x - 2, 0, z - 3.3, grown * (bird || p.animal === '🐰' ? 1.1 : 1.5))
+    if (p.animal === '🐴') for (let i = 0; i < 2; i++) put('fence', x + 0.4 + i * 1.03, 0, z - 0.9, grown * 1.1)
     if (p.animal === '🦆') put('pond', x + 1.4, 0, z - 0.7, grown)
     for (let i = 0; i < 3; i++) put('bale', x + 2 + (i % 2) * 0.62, i > 1 ? 0.32 : 0, z - 3, 1.15 * grown, 0.1 * i)
     q.drops.forEach((d, i) => put(p.item, d.x * U, 0.02 + abs(sin(g.t * 3 + i)) * 0.05, d.y * U, 1, g.t * 0.8 + i))
@@ -573,7 +626,8 @@ export function createView(canvas, labelBox) {
     for (let i = 0; i < min(9, ceil(q.food / 2)); i++) put(q.last ?? p.feed, t.x * U - 0.64 + i * 0.16, 0.32, t.y * U, 0.62, i, 0.9)
     label(`f${p.id}`, t.x * U, 0.95, t.y * U, q.food ? 'dark' : 'need', [...FOODS[p.animal], `${q.food}/${FOOD_MAX}`])
   }
-  const SHOP = ['#2f8fe0', '#e8694a', '#9a63d0', '#2fae8c', '#e8a030', '#e0609a']
+  /** Minden műhelynek saját színe van, és a tetején forog, amit készít. */
+  const SHOP = { bale: '#2f8fe0', flour: '#e8dcc0', yarn: '#9a5fd6', bread: '#e08a3c', cheese: '#f0c23a', jam: '#f0689a', juice: '#6a4fc0', cake: '#f7a8c4', pie: '#e8694a', preserve: '#4fae6a' }
   function machine(g, p, grown) {
     const q = g.s.shops[p.id]
     const b = spot(p, 'shop')
@@ -583,11 +637,21 @@ export function createView(canvas, labelBox) {
     const prog = run ? min(1, max(0, 1 - (q.ready - g.now) / (p.makeT * 0.92 ** g.s.up.soil))) : 0
     const j = run ? sin(g.t * 38) * 0.014 : 0
     const base = M(x + j, 0, z, 0, 0, j * 0.6, grown, grown * (run ? 1 + sin(g.t * 12) * 0.018 : 1), grown)
-    on('machine', base, 0, 0, 0, 1, 0, 0, 0, SHOP[p === HOME ? 0 : (p.c * 2 + p.r * 3) % 5 + 1])
+    on('machine', base, 0, 0, 0, 1, 0, 0, 0, SHOP[p.make])
     on('machineDetail', base, 0, 0, 0)
     on('gear', base, -0.62, 0.95, 0.1, 1.2, -PI / 2, 0, run ? g.t * 5 : 0)
     on('gear', base, -0.62, 0.55, 0.36, 0.8, -PI / 2, 0, run ? -g.t * 7.5 : 0.2)
-    on('piston', base, 0.22, 1.85 + (run ? sin(g.t * 9) * 0.13 : 0), 0)
+    const top = p === HOME ? 0 : 0.95
+    if (!top) on('piston', base, 0.22, 1.85 + (run ? sin(g.t * 9) * 0.13 : 0), 0)
+    else if (p.make === 'flour') {
+      on('malom', base, 0.12, 1.72, -0.1)
+      on('lapat', base, 0.12, 2.3, 0.45, 1.05, 0, 0, g.t * (run ? 2.4 : 0.5))
+    }
+    else if (p.make === 'yarn') {
+      on('rokka', base, 0.72, 2.35, 0, 1, 0, 0, g.t * (run ? 4 : 0.6))
+      on('yarn', base, -0.05, 1.72, 0.05, 2.7, g.t * (run ? 2 : 0.3))
+    }
+    else on(p.make, base, 0.2, 1.75, 0, 2.5, g.t * (run ? 1.6 : 0.5))
     for (let i = 0; i < 9; i++) {
       const f = (i / 9 + (run ? g.t * 0.6 : 0)) % 1
       on('slat', base, 0, 0.45 - f * 0.18, 0.42 + f * 1.1, 1, 0, 0.16)
@@ -606,7 +670,8 @@ export function createView(canvas, labelBox) {
     for (let n = 0; n < min(q.out, 27); n++) put(p.make, o.x * U + (n % 3 - 1) * 0.46, 0.1 + floor(n / 9) * 0.3, o.y * U + (floor(n / 3) % 3 - 1) * 0.4, 0.88, (hash(n, 4) - 0.5) * 0.3)
     const need = Object.entries(p.need)
     label(`i${p.id}`, i.x * U, 0.55, i.y * U, 'dark', need.flatMap(([k, n]) => [k, `${q.in[k] ?? 0}/${n}`]))
-    label(`m${p.id}`, x, 2.75, z, 'prog', [need[0][0], prog, p.make])
+    label(`m${p.id}`, x, 2.75 + top, z, 'prog', [need[0][0], prog, p.make])
+    if (top && hypot(g.s.x - p.x, g.s.y - p.y) < 420) label(`n${p.id}`, x, 3.3 + top, z, 'pad', [p.name])
     if (q.out > 27) label(`o${p.id}`, o.x * U, 1.2, o.y * U, 'dark', [p.make, String(q.out)])
   }
 
@@ -680,6 +745,9 @@ export function createView(canvas, labelBox) {
     }
   }
 
+  const FOREST = ['pine', 'pine', 'pine', 'oak', 'oak', 'birch', 'birch', 'poplar', 'maple', 'blossom', 'willow']
+  const YARDTREE = ['birch', 'blossom', 'maple', 'poplar', 'oak']
+
   // ── erdő, bozót ──
   function nature(g, x0, y0, x1, y1) {
     const s = g.s
@@ -714,11 +782,13 @@ export function createView(canvas, labelBox) {
         const x = (i + 0.5 + (hash(i, j) - 0.5) * 0.6) * G
         const y = (j + 0.5 + (hash(j, i, 4) - 0.5) * 0.6) * G
         if ((x > -20 && x < WW + 20 && y > -30 && y < WH + 50) || (y > ROAD_Y - 20 && y < ROAD_Y + ROAD + 60)) continue
-        put(hash(i, j, 8) > 0.45 ? 'pine' : 'oak', x * U, 0, y * U, 0.95 + hash(i, j, 6) * 0.5, i, sin(g.t + i) * 0.015)
+        put(FOREST[floor(hash(i, j, 8) * FOREST.length)], x * U, 0, y * U, 0.95 + hash(i, j, 6) * 0.5, i, sin(g.t + i) * 0.015)
       }
     }
   }
-  function decor(p) {
+  function decor(p, grown) {
+    // egy-egy fa a telek északnyugati sarkában, ahol nem takar ki semmit
+    if (p !== HOME) put(YARDTREE[(p.c + p.r * 2) % 5], (p.x - 236) * U, 0, (p.y - 232) * U, grown * (0.85 + hash(p.c, p.r) * 0.2), p.c, sin(p.r) * 0.02)
     for (let i = 0; i < 22; i++) {
       const e = i % 4
       const along = (hash(p.c, p.r, i) - 0.5) * 490
@@ -763,17 +833,17 @@ export function createView(canvas, labelBox) {
       ground.visible = !inHouse
     }
     if (!inHouse) paint(s)
-    const px = (inHouse ? (g.focus ?? g.home).x : s.x) * U
-    const pz = (inHouse ? (g.focus ?? g.home).y : s.y) * U
+    const px = (inHouse ? (g.edit ?? g.home).x : s.x) * U
+    const pz = (inHouse ? (g.edit ?? g.home).y : s.y) * U
     // kamera: álló telefonon kb. 8,6 egység széles rész látszik; g.photo: közeli kép az ikonhoz
     const half = Math.tan(cam.fov * PI / 360)
-    const dist = g.photo?.dist ?? max(15, min(30, 8.6 / (2 * half * cam.aspect)))
-    const k = camReady ? 1 - Math.exp(-dt * 6) : 1
+    const dist = (inHouse ? g.edit?.zoom ?? 1 : 1) * (g.photo?.dist ?? max(15, min(30, 8.6 / (2 * half * cam.aspect))))
+    const k = camReady ? 1 - Math.exp(-dt * (g.edit ? 18 : 6)) : 1
     camReady = true
     const tilt = g.photo?.tilt ?? (inHouse ? 0.98 : 0.79)
     const eye = g.photo?.y ?? 0.4
     look.x = lerp(look.x, px, g.photo ? 1 : k)
-    look.z = lerp(look.z, pz - (g.photo ? 0 : inHouse ? -(g.panel ?? 0) : 0.6), g.photo ? 1 : k)
+    look.z = lerp(look.z, pz - (g.photo ? 0 : inHouse ? -(g.edit ? g.edit.panel * dist : 0) : 0.6), g.photo ? 1 : k)
     cam.position.set(look.x, sin(tilt) * dist + eye, look.z + cos(tilt) * dist)
     cam.lookAt(look.x, eye, look.z)
     cam.updateMatrixWorld()
@@ -793,13 +863,13 @@ export function createView(canvas, labelBox) {
     const y1 = look.z / U + max(15, dist) * 19
     const seen = p => p.x + P / 2 > x0 && p.x - P / 2 < x1 && p.y + P / 2 > y0 && p.y - P / 2 < y1
 
-    if (inHouse) drawHouse(api, g, dt, g.preview)
+    if (inHouse) drawHouse(api, g, dt)
     else farm(g, dt, { s, px, pz, x0, x1, y0, y1, seen })
     particles(dt)
     popups(dt, pops)
     finish(dt, g)
   }
-  const api = { put, on, add, M, person, animal, label, fly, heart }
+  const api = { put, on, bx, add, M, person, animal, label, fly, heart }
 
   function farm(g, dt, { s, px, pz, x0, x1, y0, y1, seen }) {
     // Noémi
@@ -820,7 +890,7 @@ export function createView(canvas, labelBox) {
       // a frissen kitisztított telken rugózva ugrik elő minden
       const a = p.x === popX && p.y === popY ? min(1, (g.t - popT) / 0.7) : 1
       const grown = a >= 1 ? 1 : max(0.05, 1 + sin(a * PI * 2.4) * (1 - a) * 0.45 - (1 - a) ** 3)
-      decor(p)
+      decor(p, grown)
       if (s.cells[p.id]) field(g, p, grown)
       if (p.kind === 'pen') pen(g, p, grown)
       if (p.need) machine(g, p, grown)
@@ -882,6 +952,13 @@ export function createView(canvas, labelBox) {
 
   }
 
+  /** A képernyőpont alatti hely a játék egységében, adott magasságban. */
+  function pick(cx, cy, y = 0) {
+    v3.set(cx / W * 2 - 1, 1 - cy / H * 2, 0.5).unproject(cam).sub(cam.position)
+    const k = (y - cam.position.y) / v3.y
+    return { x: (cam.position.x + v3.x * k) / U, y: (cam.position.z + v3.z * k) / U }
+  }
+
   function finish(dt, g) {
     for (const key in batch) {
       const { mesh, n } = batch[key]
@@ -913,5 +990,5 @@ export function createView(canvas, labelBox) {
   }
   renderer.shadowMap.enabled = true
   quality(min(2, devicePixelRatio || 1))
-  return { render, event, resize, icons, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, top: Object.entries(batch).map(([k, b]) => [k, b.n, Math.round(b.n * b.mesh.geometry.attributes.position.count / 3)]).sort((a, b) => b[2] - a[2]).slice(0, 9).map(a => a.join(':')).join(' '), ratio, shadows: sun.castShadow }) }
+  return { render, event, fart, pick, resize, icons, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, top: Object.entries(batch).map(([k, b]) => [k, b.n, Math.round(b.n * b.mesh.geometry.attributes.position.count / 3)]).sort((a, b) => b[2] - a[2]).slice(0, 9).map(a => a.join(':')).join(' '), ratio, shadows: sun.castShadow }) }
 }

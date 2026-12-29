@@ -1,5 +1,6 @@
 // Hartyan Farm – játékciklus, irányítás, felület, mentés, hang.
-import { AREAS, buyDeco, COLORS, decoCost, EXIT, EXT, FLOORS, FURN, roomAt, ROOMS } from './house.js'
+import { createBuilder } from './build.js'
+import { EXIT, exitOpen } from './house.js'
 import { away, bagCap, BY_ID, buyUpgrade, count, ITEMS, leaveHouse, newGame, newOrder, newState, PARCELS, pads, restore, room, spot, standing, step, UPGRADES, upCost, wildBushes } from './sim.js'
 import { DRESS, HAIR, money, person } from './look.js'
 import { createView } from './view.js'
@@ -95,6 +96,13 @@ const keys = new Set()
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault()
   wake()
+  if (build.on) {
+    try {
+      canvas.setPointerCapture(e.pointerId)
+    }
+    catch { /* már felengedte */ }
+    return build.down(e)
+  }
   if (joy.on) return
   Object.assign(joy, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, kx: e.clientX, ky: e.clientY })
   try {
@@ -103,6 +111,7 @@ canvas.addEventListener('pointerdown', (e) => {
   catch { /* már felengedte */ }
 })
 canvas.addEventListener('pointermove', (e) => {
+  if (build.on) return build.move(e)
   if (!joy.on || e.pointerId !== joy.id) return
   const dx = e.clientX - joy.x
   const dy = e.clientY - joy.y
@@ -120,7 +129,11 @@ function drop() {
   joy.on = false
   keys.clear()
 }
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => e.pointerId === joy.id && (joy.on = false))
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => {
+  if (build.on) build.up(e)
+  if (e.pointerId === joy.id) joy.on = false
+})
+canvas.addEventListener('wheel', e => build.wheel(e), { passive: true })
 addEventListener('pointerup', wake)
 addEventListener('blur', drop)
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault())
@@ -128,8 +141,9 @@ document.addEventListener('touchmove', e => e.target === canvas && e.preventDefa
 const DIR = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }
 addEventListener('keydown', e => DIR[e.code] && e.target.tagName !== 'INPUT' && keys.add(e.code))
 addEventListener('keyup', e => keys.delete(e.code))
-function input() {
-  if (!$('sheet').hidden) return { x: 0, y: 0 }
+/** walk: igaz, ha Noémi megy; építés közben a nyilak a képet mozgatják. */
+function input(walk = true) {
+  if (!$('sheet').hidden || (walk && build.on)) return { x: 0, y: 0 }
   let x = 0
   let y = 0
   if (joy.on) {
@@ -213,7 +227,7 @@ function hud() {
   }))
   const inHouse = g.place === 'house'
   $('shopBtn').textContent = inHouse ? '🎨' : '🛠️'
-  $('shopBtn').setAttribute('aria-label', inHouse ? 'Szépítés' : 'Fejlesztések')
+  $('shopBtn').setAttribute('aria-label', inHouse ? 'Építés és berendezés' : 'Fejlesztések')
   if (inHouse) {
     const b = el('button', 'back', '🌾 Vissza a farmra')
     b.onclick = goFarm
@@ -291,99 +305,13 @@ function shopSheet() {
     }
   })
 }
-$('shopBtn').onclick = () => g.place === 'house' ? $('deco').hidden ? openDeco() : closeDeco() : shopSheet()
+$('shopBtn').onclick = () => g.place === 'house' ? build.on ? build.close() : (drop(), build.open()) : shopSheet()
 
-// ── ház: festés és berendezés ──
-const deco = { room: 'nappali', kind: 'wall', id: 'nappali', v: 0 }
+// ── ház: építés és berendezés ──
+const build = createBuilder({ getG: () => g, view, box: $('deco'), el, withIcon, toast, fanfare, beep, save })
 function goFarm() {
-  closeDeco()
+  build.close()
   leaveHouse(g)
-}
-function closeDeco() {
-  $('deco').hidden = true
-  g.preview = g.focus = null
-  g.panel = 0
-}
-function openDeco() {
-  drop()
-  pickRoom(roomAt(g.s.house, g.home.x, g.home.y))
-}
-function pickRoom(r) {
-  deco.room = r
-  if (r === 'kert') pickItem('furn', 'hinta')
-  else pickItem('wall', r)
-}
-function pickItem(kind, id) {
-  const h = g.s.house
-  const f = FURN.find(f => f.id === id)
-  deco.kind = kind
-  deco.id = id
-  deco.v = kind === 'ext' ? h.ext ?? 'dolgozo' : kind === 'furn' ? h.own[id] ?? f.color ?? 0 : h[kind][id] ?? 0
-  // a kamera arra a helyre néz, amit éppen szépítünk
-  const a = AREAS.find(a => a.id === (kind === 'ext' ? 'ext' : deco.room))
-  g.focus = kind === 'furn' ? { x: f.x, y: f.y } : { x: (a.x0 + a.x1) / 2, y: (a.y0 + a.y1) / 2 }
-  drawDeco()
-}
-function drawDeco() {
-  const s = g.s
-  const h = s.house
-  const { room, kind, id, v } = deco
-  g.preview = { kind, id, v }
-  g.panel = 3.2
-  const head = el('header')
-  const x = el('button', '', '✕')
-  x.setAttribute('aria-label', 'Szépítés bezárása')
-  x.onclick = closeDeco
-  head.append(el('h2', '', `🎨 ${room === 'ext' && h.ext ? EXT[h.ext].n : ROOMS[room]}`), x)
-  const chip = (text, sel, fn, cls = '') => {
-    const b = el('button', `${cls}${sel ? ' sel' : ''}`, text)
-    b.onclick = fn
-    return b
-  }
-  const rooms = el('div', 'chips')
-  for (const r in ROOMS) if (r !== 'ext' || h.ext) rooms.append(chip(r === 'ext' ? EXT[h.ext].n : ROOMS[r], r === room, () => pickRoom(r)))
-  const things = el('div', 'chips')
-  if (room !== 'kert') things.append(chip('🖌️ Fal', kind === 'wall', () => pickItem('wall', room)), chip('🟫 Padló', kind === 'floor', () => pickItem('floor', room)))
-  for (const f of FURN) if (f.room === room) things.append(chip(`${f.e} ${f.n}`, kind === 'furn' && id === f.id, () => pickItem('furn', f.id), h.own[f.id] === undefined ? 'new' : ''))
-  if (room === 'kert' || room === 'ext') things.append(chip('🔨 Hozzáépítés', kind === 'ext', () => pickItem('ext', 'ext'), h.ext ? '' : 'new'))
-  const opts = el('div', 'chips')
-  const set = (n) => {
-    deco.v = n
-    drawDeco()
-  }
-  const f = FURN.find(f => f.id === id)
-  if (kind === 'ext') for (const k in EXT) opts.append(chip(`${EXT[k].e} ${EXT[k].n}`, k === v, () => set(k)))
-  else if (kind === 'floor') FLOORS.forEach((q, i) => opts.append(chip(q.n, i === v, () => set(i))))
-  else if (kind === 'wall' || f.color !== null) {
-    COLORS.forEach((c, i) => {
-      const b = chip('', i === v, () => set(i), 'swatch')
-      b.style.background = c
-      b.setAttribute('aria-label', `${i + 1}. szín`)
-      opts.append(b)
-    })
-  }
-  const cost = decoCost(h, kind, id, v)
-  const verb = kind === 'wall' ? 'Kifestem' : kind === 'floor' ? 'Leburkolom' : kind === 'ext' ? 'Megépítem' : h.own[id] === undefined ? 'Megveszem' : 'Átfestem'
-  const go = cost ? withIcon('button', 'wide go', 'bill', `${verb}: ${money(cost)}`) : el('button', 'wide', '✓ Ez már ilyen')
-  go.disabled = !cost || s.coins < cost
-  if (cost && s.coins < cost) go.append(` (van: ${money(s.coins)})`)
-  go.onclick = () => {
-    if (!buyDeco(s, kind, id, v)) return
-    fanfare()
-    save()
-    drawDeco()
-  }
-  // a sorok görgetése ne ugorjon vissza minden koppintásnál
-  const old = [...$('deco').querySelectorAll('.chips')].map(c => c.scrollLeft)
-  const same = $('deco').dataset.room === room
-  $('deco').dataset.room = room
-  $('deco').replaceChildren(head, rooms, things, opts, go)
-  $('deco').hidden = false
-  ;[rooms, things, opts].forEach((c, i) => {
-    if (i === 0 || same) c.scrollLeft = old[i] ?? 0
-    const sel = c.querySelector('.sel')
-    if (sel && (sel.offsetLeft < c.scrollLeft || sel.offsetLeft + sel.offsetWidth > c.scrollLeft + c.clientWidth)) c.scrollLeft = sel.offsetLeft - 60
-  })
 }
 
 function menuSheet() {
@@ -407,7 +335,9 @@ function menuSheet() {
       'A műhelynél a fehér körhöz vidd a hozzávalót, a raklapról vedd el a kész árut.',
       'A rendelés a táblánál majdnem kétszer annyit fizet, és aranytallért is ad. Abból jobb szerszám és tacskó vehető.',
       'A tacskó veled jön, és séta közben néha pénzt vagy aranytallért kapar ki a földből.',
-      'Állj meg a farmház ajtaja előtti 🏠 körben, és bemehetsz a házba. Ott a 🎨 gombbal festhetsz, burkolhatsz és bútorozhatsz.',
+      'Állj meg a farmház ajtaja előtti 🏠 körben, és bemehetsz a házba. Ott a 🎨 gombbal építhetsz.',
+      'Építésnél a bútorokat az ujjaddal húzhatod arrébb, a ↻ gombbal forgathatod, és teljes áron eladhatod. A Fal fülön falat, egész szobát, ajtót és ablakot építhetsz, vagy bonthatsz, akár kint a kertben is. A Festésnél koppints egy szobára. Két ujjal mozgatod és nagyítod a képet, a ↶ gomb visszavonja az utolsó lépést.',
+      'A legtöbb bútort használni is lehet: állj meg előtte, és Noémi leül, megfürdik, jakuzzizik, jógázik vagy zongorázik.',
       'A házban a zöld köröknél pár másodperc alatt elvégezhetsz egy-egy házimunkát, ezért pénz és néha aranytallér jár. A hintára rá lehet ülni.',
       'Atesz időnként megjelenik a pajta előtt. Menj oda hozzá, és utána Noémi egy percig gyorsabb, duplán szed, és több fér nála. Utána néha beáll aratni is.',
       'Koppints egy terményre a kosárban, ha nem akarod eladni.',
@@ -447,7 +377,10 @@ function menuSheet() {
     b.append(snd, h, d)
   })
 }
-$('menuBtn').onclick = menuSheet
+$('menuBtn').onclick = () => {
+  build.close()
+  menuSheet()
+}
 
 /** Név és kinézet: a kezdőképernyőn és a menüben is ez látszik. */
 function lookBox() {
@@ -513,6 +446,34 @@ function whoosh(f0, f1, dur, vol) {
   src.connect(f).connect(v).connect(ac.destination)
   src.start(t, Math.random() * 0.5, dur)
 }
+/** Mély, remegő, lefelé csúszó hang. */
+function fart() {
+  if (!g.s.sound || ac?.state !== 'running') return
+  const t = ac.currentTime
+  const dur = 0.45 + Math.random() * 0.4
+  const o = ac.createOscillator()
+  const w = ac.createOscillator()
+  const wg = ac.createGain()
+  const f = ac.createBiquadFilter()
+  const v = ac.createGain()
+  o.type = 'sawtooth'
+  o.frequency.setValueAtTime(125, t)
+  o.frequency.exponentialRampToValueAtTime(62, t + dur)
+  w.type = 'square'
+  w.frequency.value = 23 + Math.random() * 9
+  wg.gain.value = 26
+  f.type = 'lowpass'
+  f.frequency.value = 620
+  v.gain.setValueAtTime(0.16, t)
+  v.gain.setValueAtTime(0.13, t + dur * 0.7)
+  v.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  w.connect(wg).connect(o.frequency)
+  o.connect(f).connect(v).connect(ac.destination)
+  for (const q of [o, w]) {
+    q.start(t)
+    q.stop(t + dur)
+  }
+}
 let lastSuck = 0
 let cashSum = 0
 let cashT = 0
@@ -534,6 +495,10 @@ function houseEvents() {
       beep(1050, 0.16, 0.05, 'triangle', 0.09)
       save()
     }
+    else if (e.k === 'fart') {
+      view.fart(e)
+      if (Math.hypot(e.x - g.home.x, e.y - g.home.y) < 500) fart()
+    }
   }
   g.home.ev.length = 0
 }
@@ -541,7 +506,7 @@ let seenHouse = false
 function events() {
   if (g.ev.some(e => e.k === 'enter')) {
     drop()
-    if (!seenHouse) toast(Object.keys(g.s.house.own).length ? 'Üdv itthon! 🏠' : 'Üdv itthon! 🏠 A 🎨 gombbal kezdheted a felújítást.', 4000)
+    if (!seenHouse) toast('Üdv itthon! 🏠 A 🎨 gombbal építhetsz és rendezkedhetsz.', 4000)
     seenHouse = true
   }
   if (g.place === 'house') {
@@ -550,7 +515,7 @@ function events() {
     g.ev.length = 0
     // a kerti körben megállva vissza a farmra
     const m = g.home
-    if (m.still > 0.4 && $('deco').hidden && Math.hypot(m.x - EXIT.x, m.y - EXIT.y) < 30) goFarm()
+    if (m.still > 0.4 && !build.on && exitOpen(g.s.house) && Math.hypot(m.x - EXIT.x, m.y - EXIT.y) < 30) goFarm()
     return
   }
   let cut = false
@@ -634,6 +599,7 @@ function frame(t) {
   g.now = clock()
   step(g, dt, started ? input() : { x: 0, y: 0 })
   events()
+  if (build.on) build.tick(dt, input(false))
   while (started && TUT[s.tut]?.ok(s)) s.tut++
   g.goal = started ? TUT[s.tut]?.at(s) ?? null : null
   if (started && !g.goal && s.own.length < 6) {

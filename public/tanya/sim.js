@@ -1,10 +1,10 @@
 // Hartyan Farm – a játék szabályai (rajzolás és böngésző nélkül, így Node-ban is mérhető az egyensúly).
 
-import { cleanHouse, newHome, newHouse, stepHouse } from './house.js'
+import { cleanHouse, newHome, newHouse, START_AT, stepHouse } from './house.js'
 
 export const P = 520 // egy telek oldala
 export const N = 5 // 5 oszlop
-export const ROWS = 6 // 6 sor
+export const ROWS = 7 // 7 sor
 export const ROAD = 200 // a 3. és 4. sor közti út szélessége: ezen jönnek a vevők
 export const ROAD_Y = 3 * P
 
@@ -42,6 +42,11 @@ export const ITEMS = {
   cake: { e: '🍰', n: 'sajttorta', v: 460 },
   pie: { e: '🥧', n: 'tökös pite', v: 420 },
   scarf: { e: '🧣', n: 'lámasál', v: 650 },
+  horseshoe: { e: '🧲', n: 'szerencsepatkó', v: 115 },
+  goatcheese: { e: '🧀', n: 'kecskesajt', v: 130 },
+  angora: { e: '☁️', n: 'angóragyapjú', v: 165 },
+  blueberry: { e: '🫐', n: 'áfonya', v: 125 },
+  preserve: { e: '🫙', n: 'baracklekvár', v: 420 },
 }
 
 const field = (c, r, item, price, grow, name, tree) => ({ c, r, kind: 'field', item, price, grow, name, tree })
@@ -50,7 +55,7 @@ const shop = (c, r, item, price, grow, name, need) => ({ c, r, kind: 'shop', ite
 
 /** Mit eszik (az olcsóbb elöl: abból fogy először). */
 const GRAIN = ['wheat', 'carrot', 'corn']
-export const FOODS = { '🐔': GRAIN, '🐑': GRAIN, '🐄': GRAIN, '🐖': GRAIN, '🦆': GRAIN, '🐝': ['apple', 'lavender', 'sunflower', 'poppy', 'tulip'], '🦙': [...GRAIN, 'tulip'] }
+export const FOODS = { '🐔': GRAIN, '🐑': GRAIN, '🐄': GRAIN, '🐖': GRAIN, '🦆': GRAIN, '🐝': ['apple', 'lavender', 'sunflower', 'poppy', 'tulip'], '🦙': [...GRAIN, 'tulip'], '🐴': [...GRAIN, 'apple'], '🐐': GRAIN, '🐰': ['carrot', 'strawberry'] }
 
 export const PARCELS = [
   { c: 2, r: 2, kind: 'home', item: 'wheat', price: 0, grow: 8, name: 'Otthon', need: { leaf: 2 }, make: 'bale', makeT: 1.6 },
@@ -84,6 +89,12 @@ export const PARCELS = [
   field(0, 5, 'poppy', 40000, 34, 'Pipacsmező'),
   field(4, 5, 'peach', 55000, 36, 'Barackos', true),
   pen(4, 4, 'scarf', 300000, 45, 'Lámakert', '🦙', 'tulip'),
+  // a legdélebbi sor: ló, kecske, nyúl
+  pen(2, 6, 'horseshoe', 24000, 30, 'Lovarda', '🐴', 'carrot'),
+  pen(1, 6, 'goatcheese', 32000, 31, 'Kecskekarám', '🐐', 'wheat'),
+  pen(3, 6, 'angora', 45000, 33, 'Nyúlház', '🐰', 'carrot'),
+  field(4, 6, 'blueberry', 80000, 42, 'Áfonyás'),
+  shop(0, 6, 'preserve', 130000, 6, 'Lekvárfőzde', { peach: 2, cherry: 1 }),
 ].map(p => ({ ...p, id: `${p.c},${p.r}`, x: (p.c + 0.5) * P, y: (p.r + 0.5) * P + (p.r > 2 ? ROAD : 0), ...(p.kind === 'shop' ? { make: p.item, makeT: p.grow } : {}) }))
 
 export const BY_ID = Object.fromEntries(PARCELS.map(p => [p.id, p]))
@@ -111,6 +122,11 @@ const growTime = (s, t) => t * 0.92 ** s.up.soil
 
 // ── helyek a telken belül (a telek közepéhez képest) ──
 const SPOT = { trough: { x: 0, y: 150 }, shop: { x: 0, y: -75 }, input: { x: -95, y: 60 }, output: { x: 105, y: 60 } }
+/** A malom és a Fonoda egymás fölött van: szétcsúsztatva egyik sem takarja a másikat. */
+const SHIFT = {
+  '2,1': { shop: { x: 90, y: -75 }, input: { x: -30, y: 60 }, output: { x: 185, y: 70 } },
+  '2,0': { shop: { x: -120, y: -70 }, input: { x: -195, y: 75 }, output: { x: -45, y: 80 } },
+}
 const HOME_SPOT = {
   house: { x: -165, y: -165 }, board: { x: -60, y: -75 }, shop: { x: 130, y: -175 }, input: { x: 45, y: -95 }, output: { x: 165, y: -75 },
   market: { x: 130, y: 225 }, sell: { x: 130, y: 150 }, cash: { x: 225, y: 165 },
@@ -198,7 +214,7 @@ const add = (b, k, n = 1) => {
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const at = (p, q) => ({ x: p.x + q.x, y: p.y + q.y })
-export const spot = (p, name) => at(p, (p.kind === 'home' ? HOME_SPOT : SPOT)[name])
+export const spot = (p, name) => at(p, (p.kind === 'home' ? HOME_SPOT : SHIFT[p.id] ?? SPOT)[name])
 export const HOME = BY_ID['2,2']
 export const STOCK_MAX = 240
 /** Pajta az út mellett, a bejárata az út felé néz; door: a kapu előtt, post: itt vár Atesz. */
@@ -800,7 +816,7 @@ function door(g) {
   if (d > 60) g.doorLock = false
   if (g.doorLock || d > 32 || g.still < 0.35) return
   g.place = 'house'
-  Object.assign(g.home, { x: 300, y: 55, dir: 0, still: 0, doing: null })
+  Object.assign(g.home, { ...START_AT, dir: 0, still: 0, doing: null, seat: null })
   g.ev.push({ k: 'enter' })
 }
 export function leaveHouse(g) {

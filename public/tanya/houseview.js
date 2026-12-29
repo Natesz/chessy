@@ -1,200 +1,257 @@
-// Hartyan Farm – a ház rajza: falak, padló, bútorok, kert. A tényleges kirakást a view.js adja (put, on, add, M…).
-import { areas, CHORES, choreReady, COLORS, EXIT, FILM_SEAT, FLOORS, FURN, FURN_BY, JOBS, pieces, SEATS, walls } from './house.js'
+// Hartyan Farm – a ház rajza: falak, padló, bútorok, kert, szerkesztés közbeni jelölések. A tényleges kirakást a view.js adja (put, on, bx, M…).
+import { ateszAt, cellKey, choreAt, CHORES, COLORS, EXIT, exitOpen, FLOORS, FURN, GX, GY, plan, rect, roomAt, seatOf, standOf, T, YARD } from './house.js'
 import { hash } from './sim.js'
 import { DRESS, HAIR } from './look.js'
+import { PARTS } from './models.js'
 
 const U = 1 / 50
-const { sin, cos, PI, random, floor, abs, hypot } = Math
+const { sin, cos, PI, random, floor, hypot } = Math
 const OLD = '#cfc6b8' // festetlen fal
+const OUT = '#f3e3c3' // a ház külseje
 const TV = ['#5aa7d6', '#ffb52e', '#8e6fd8', '#4fae5a', '#ff7ba3', '#fff1dc']
+const LOW = 0.72
+const swingAt = t => sin(t * 2.3) * 0.55
 
-export function drawHouse(v, g, dt, preview) {
-  const { put, add, M, person, animal, label, fly, heart } = v
-  const { s, home: m } = g
+export function drawHouse(v, g, dt) {
+  const { put, on, bx, add, M, person, animal, label, fly, heart } = v
+  const { s, home: m, edit } = g
   const h = s.house
+  const p = plan(h)
   const t = g.t
-  const col = (kind, id) => preview?.kind === kind && preview.id === id ? preview.v : kind === 'furn' ? h.own[id] : kind === 'ext' ? h.ext : h[kind][id]
-  const box = (x0, y0, x1, y1, z0, tall, c) => add('cube', M((x0 + x1) / 2 * U, z0 + tall / 2, (y0 + y1) / 2 * U, 0, 0, 0, (x1 - x0) * U, tall, (y1 - y0) * U), c)
-  const shown = preview?.kind === 'ext' ? { ...h, ext: preview.v } : h
+  const a = m.a
+  const show = edit?.preview
+  const val = (kind, c) => show?.kind === kind && p.roomOf(...c) === edit.room ? show.v : h[kind][cellKey(...c)]
+  const box = (x0, y0, x1, y1, z0, tall, c, k = 'cube') => add(k, M((x0 + x1) / 2 * U, z0 + tall / 2, (y0 + y1) / 2 * U, 0, 0, 0, (x1 - x0) * U, tall, (y1 - y0) * U), c)
 
-  // ── padló ──
-  for (const a of areas(shown)) {
-    const n = col('floor', a.id)
-    const f = FLOORS[n] ?? { a: '#a89c8a', b: '#9f9381', t: 'plank' }
-    const step = f.t === 'tile' ? 34 : 17
-    // közös rács, hogy az egybenyitott részek folytonosak legyenek
-    if (f.t === 'plank') {
-      for (let y = floor(a.y0 / step) * step; y < a.y1; y += step) box(a.x0, Math.max(a.y0, y), a.x1, Math.min(a.y1, y + step), -0.02, 0.045, floor(y / step) % 2 ? f.a : f.b)
-    }
-    else {
-      box(a.x0, a.y0, a.x1, a.y1, -0.03, 0.045, f.a)
-      for (let y = floor(a.y0 / step); y * step < a.y1; y++) {
-        for (let x = floor(a.x0 / step); x * step < a.x1; x++) {
-          if ((x + y) & 1) box(Math.max(a.x0, x * step), Math.max(a.y0, y * step), Math.min(a.x1, (x + 1) * step), Math.min(a.y1, (y + 1) * step), -0.02, 0.045, f.b)
+  // ── padló: soronként összevonva; a rács közös, ezért az egybenyitott részek folytonosak ──
+  for (let y = GY[0]; y < GY[1]; y++) {
+    let from = GX[0]
+    const kind = x => x >= GX[1] || !p.roomOf(x, y) ? undefined : val('floor', [x, y]) ?? -1
+    let now = kind(from)
+    for (let x = from + 1; x <= GX[1]; x++) {
+      const k = kind(x)
+      if (k === now && x < GX[1]) continue
+      if (now !== undefined) {
+        const f = FLOORS[now] ?? { a: '#a89c8a', b: '#9f9381', t: 'plank' }
+        if (f.t === 'plank') for (let i = 0; i < 2; i++) box(from * T, (y + i / 2) * T, x * T, (y + (i + 1) / 2) * T, -0.02, 0.045, i ? f.a : f.b)
+        else {
+          box(from * T, y * T, x * T, (y + 1) * T, -0.03, 0.045, f.a)
+          for (let i = from; i < x; i++) if ((i + y) & 1) box(i * T, y * T, (i + 1) * T, (y + 1) * T, -0.02, 0.045, f.b)
         }
       }
+      from = x
+      now = k
     }
-  }
-  // ── falak: mindkét oldaluk a saját szobájuk színét kapja ──
-  const paint = r => r === 'kert' ? '#f3e3c3' : COLORS[col('wall', r)] ?? OLD
-  for (const w of walls(shown)) {
-    const back = w.dir === 'h' && w.a === 'kert'
-    const tall = back ? 1.55 : 0.72
-    for (const [p, q] of pieces(w)) {
-      if (w.dir === 'h') {
-        box(p - 5, w.at - 5, q + 5, w.at, 0, tall, paint(w.a))
-        box(p - 5, w.at, q + 5, w.at + 5, 0, tall, paint(w.b))
-        box(p - 5, w.at - 5.5, q + 5, w.at + 5.5, tall, 0.05, '#fffdf8')
-      }
-      else {
-        box(w.at - 5, p - 4, w.at, q + 4, 0, tall, paint(w.a))
-        box(w.at, p - 4, w.at + 5, q + 4, 0, tall, paint(w.b))
-        box(w.at - 5.5, p - 4, w.at + 5.5, q + 4, tall, 0.05, '#fffdf8')
-      }
-    }
-    for (const [p, q] of w.win) {
-      box(p, w.at + 4, q, w.at + 7, 0.62, 0.72, '#ffffff')
-      box(p + 5, w.at + 6, q - 5, w.at + 8, 0.7, 0.56, '#bfe6fa')
-      box((p + q) / 2 - 1.5, w.at + 7, (p + q) / 2 + 1.5, w.at + 9, 0.7, 0.56, '#ffffff')
-    }
-    // küszöb az ajtókban
-    for (const [p, q] of w.gap) w.dir === 'h' ? box(p, w.at - 5, q, w.at + 5, -0.01, 0.05, '#b98552') : box(w.at - 5, p, w.at + 5, q, -0.01, 0.05, '#b98552')
   }
 
-  // ── berendezés ──
-  const screen = (x, z, w, d) => add('cube', M(x, 0.84, z, 0, 0, 0, w, 0.72, d), TV[floor(t * 1.3) % 6])
-  for (const f of FURN) {
-    const c = col('furn', f.id)
-    const x = f.x * U
-    const z = f.y * U
-    if (c === undefined) {
-      if (f.room !== 'kert' && f.w) put('crate', x, 0, z, 0.72, hash(f.x, f.y) * 1.5) // még dobozban van
+  // ── falak: mindkét oldaluk a saját szobájuk színét kapja; az északi külső fal magas ──
+  const paint = (room, c) => room ? COLORS[val('paint', c)] ?? OLD : OUT
+  let run = null
+  const flush = () => {
+    if (!run) return
+    const { d, at, q0, q1, ca, cb, tall, type, first, last } = run
+    run = null
+    // az ajtókeret felől is lezárt végek
+    const e = d === 'h' ? 5 : 4
+    const [a0, a1] = [q0 * T - (first ? e : 0), q1 * T + (last ? e : 0)]
+    const w = at * T
+    const slab = (o0, o1, z0, z, c) => d === 'h' ? box(a0, w + o0, a1, w + o1, z0, z, c) : box(w + o0, a0, w + o1, a1, z0, z, c)
+    if (type === 2) return slab(-5, 5, -0.01, 0.05, '#b98552')
+    const glass = type === 3 && tall === LOW
+    const top = glass ? 0.36 : tall
+    slab(-5, 0, 0, top, ca)
+    slab(0, 5, 0, top, cb)
+    if (glass) slab(-2, 2, top, tall - top, '#bfe6fa')
+    slab(-5.5, 5.5, tall, 0.05, '#fffdf8')
+    if (type === 3 && !glass) {
+      box(a0 + 6, w + 4, a1 - 6, w + 7, 0.62, 0.72, '#ffffff')
+      box(a0 + 10, w + 6, a1 - 10, w + 8, 0.7, 0.56, '#bfe6fa')
+      box((a0 + a1) / 2 - 1.5, w + 7, (a0 + a1) / 2 + 1.5, w + 9, 0.7, 0.56, '#ffffff')
+    }
+  }
+  const doomed = edit?.erase ? edit.keys : null
+  for (const e of p.edges) {
+    const [at, i] = e.d === 'h' ? [e.y, e.x] : [e.x, e.y]
+    const red = doomed?.has(e.k)
+    const ca = red ? '#ff5a4a' : paint(e.ra, e.a)
+    const cb = red ? '#ff5a4a' : paint(e.rb, e.b)
+    const tall = e.d === 'h' && !e.ra && e.rb ? 1.55 : LOW
+    if (run && run.d === e.d && run.at === at && run.q1 === i && run.ca === ca && run.cb === cb && run.tall === tall && run.type === e.t && !(e.t === 3 && run.q1 - run.q0 >= 2)) {
+      run.q1++
+      run.last = e.last
       continue
     }
-    const k = COLORS[c]
-    if (f.id === 'levendula' || f.id === 'tulipan' || f.id === 'napraforgo' || f.id === 'rozsa') {
-      put('agyas', x, 0, z)
-      const item = { levendula: 'lavender', tulipan: 'tulip', napraforgo: 'sunflower', rozsa: 'rose' }[f.id]
-      for (let i = 0; i < 24; i++) put(item, x - 1.35 + (i % 8) * 0.385 + hash(i, f.x) * 0.1, 0.1, z - 0.55 + floor(i / 8) * 0.52, 1.35 + hash(i, 3) * 0.35, hash(i, 5) * 0.8, sin(t * 1.6 + i) * 0.07)
-    }
-    else if (f.id === 'fak') {
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = [x - 1.2 + (i % 2) * 2.4, z - 1.4 + floor(i / 2) * 3]
-        put('fruitTree', a, 0, b, 1.5, i, sin(t + i) * 0.02)
-        for (let j = 0; j < 7; j++) put(i % 2 ? 'peach' : 'cherry', a + cos(j * 0.9 + i) * 0.66, 1.05 + (j % 3) * 0.28, b + sin(j * 0.9 + i) * 0.66, 0.7, j)
-      }
-    }
-    else if (f.id === 'hinta') {
-      put('hintaX', x, 0, z)
-      const a = m.seat === 'hinta' ? sin(t * 2.3) * 0.55 : sin(t * 1.1) * 0.06
-      put('hintaules', x, 2.14, z, 1, 0, a, 0, k)
-    }
-    else {
-      if (/szonyeg/.test(f.id)) {
-        put('szonyeg', x, 0, z, 1, 0, 0, 0, k)
-        put('szonyegX', x, 0, z)
-        put('szonyegK', x, 0, z, 1, 0, 0, 0, k)
-        continue
-      }
-      const kind = f.id === 'ejjeli' ? 'lampa' : f.id
-      const size = f.id === 'ejjeli' ? 0.8 : f.id === 'konyha' ? 0.985 : 1
-      put(kind, x, 0, z, size, 0, 0, 0, k)
-      put(`${kind}X`, x, 0, z, size)
-      if (f.id === 'tv') screen(x, z - 0.05, 1.56, 0.03)
-      if (f.id === 'halotv') screen(x + 0.05, z, 0.03, 1.22)
-      if (f.id === 'iroasztal') {
-        add('cube', M(x - 0.1, 1.06, z - 0.12, 0, 0, 0, 0.88, 0.48, 0.02), m.a.here && m.a.job === 'gep' && !m.a.path.length ? ['#2f6b4f', '#3f5f8a'][floor(t * 2) % 2] : '#3a4148')
-        put('szek', x, 0, z + 0.78)
-        put('szekhat', x, 0, z + 0.78)
-      }
-      if (f.id === 'mosogep') {
-        const run = (m.a.here && m.a.job === 'mos') || m.doing === 'mos' || m.chore.mos > 35
-        put('dob', x + (run ? sin(t * 60) * 0.008 : 0), 0.4, z + 0.33, 1, 0, 0, run ? t * 7 : 0)
-      }
-    }
+    flush()
+    run = { d: e.d, at, q0: i, q1: i + 1, ca, cb, tall, type: e.t, first: e.first, last: e.last }
   }
-  const ext = shown.ext
-  if (ext === 'joga') put('matrac', 480 * U, 0, -88 * U)
-  if (ext === 'garazs') {
-    put('auto', 500 * U, 0, -92 * U)
-    put('polcX', 400 * U, 0, -176 * U, 0.8)
+  flush()
+
+  // ── bútorok ──
+  const using = i => (m.seat === i && !m.moving) || (a.here && !a.path.length && a.item === i)
+  const puff = (q, y, o) => fly({ key: 'puff', mode: 'puff', x: q.x * U, y, z: q.y * U, vy: 0.4, s: 0.14, life: 1, ...o })
+  function draw(i, lift = 0) {
+    const f = FURN[i.t]
+    const x = i.x * U
+    const z = i.y * U
+    const base = M(x, lift, z, i.r * PI / 2)
+    const c = COLORS[i.c]
+    const use = using(i)
+    if (f.bed) {
+      on('agyas', base, 0, 0, 0)
+      for (let n = 0; n < 24; n++) on(f.bed, base, -1.35 + (n % 8) * 0.385 + hash(n, 7) * 0.1, 0.1, -0.55 + floor(n / 8) * 0.52, 1.35 + hash(n, 3) * 0.35, hash(n, 5) * 0.8, sin(t * 1.6 + n) * 0.07)
+      return
+    }
+    if (f.tree) {
+      on('fruitTree', base, 0, 0, 0, 1.5, 0, sin(t + i.x) * 0.02)
+      for (let j = 0; j < 9; j++) on(f.tree, base, cos(j * 0.7) * 0.68, 1.05 + (j % 3) * 0.28, sin(j * 0.7) * 0.68, 0.7, j)
+      return
+    }
+    if (i.t === 'szonyeg') {
+      on('szonyeg', base, 0, 0, 0, 1, 0, 0, 0, c)
+      on('szonyegX', base, 0, 0, 0)
+      on('szonyegK', base, 0, 0, 0, 1, 0, 0, 0, c)
+      return
+    }
+    if (i.t === 'hinta') {
+      on('hintaX', base, 0, 0, 0)
+      on('hintaules', base, 0, 2.14, 0, 1, 0, use ? -swingAt(t) : sin(t * 1.1) * 0.06, 0, c)
+      return
+    }
+    const k = i.t === 'konyha' ? 0.985 : 1
+    if (PARTS[i.t]) on(i.t, base, 0, 0, 0, k, 0, 0, 0, c)
+    if (PARTS[`${i.t}X`]) on(`${i.t}X`, base, 0, 0, 0, k)
+    // mozgó, világító részletek
+    if (i.t === 'tv') bx(base, 0, 0.84, 0.05, 1.56, 0.8, 0.03, TV[floor(t * 1.3) % 6])
+    else if (i.t === 'halotv') bx(base, 0.05, 0.86, 0, 0.03, 0.68, 1.22, TV[floor(t * 1.3) % 6])
+    else if (i.t === 'iroasztal') {
+      bx(base, -0.1, 1.06, -0.12, 0.88, 0.48, 0.02, use ? ['#2f6b4f', '#3f5f8a'][floor(t * 2) % 2] : '#3a4148')
+      on('szek', base, 0, 0, 0.78)
+      on('szekhat', base, 0, 0, 0.78)
+    }
+    else if (i.t === 'mosogep') {
+      const spin = use || m.doing === 'mos' || m.chore.mos > 35
+      on('dob', base, spin ? sin(t * 60) * 0.008 : 0, 0.4, 0.33, 1, 0, 0, spin ? t * 7 : 0)
+    }
+    else if (i.t === 'kandallo') for (let n = 0; n < 4; n++) on('lang', base, -0.21 + n * 0.14, 0.2, 0.06, 0.85 + sin(t * 9 + n * 2) * 0.2, n)
+    else if (i.t === 'akvarium') for (let n = 0; n < 4; n++) {
+      const w = t * (0.5 + n * 0.13) + n * 2
+      on('hal', base, sin(w) * 0.42, 0.7 + n * 0.08, 0.1, 1, cos(w) < 0 ? PI : 0, 0, 0, ['#ff8a1e', '#ffd23f', '#ff5a8a', '#8e6fd8'][n])
+    }
+    else if (i.t === 'zuhany') {
+      bx(base, 0.68, 0.78, 0.4, 0.96, 1.3, 0.02, '#dff4ff', 'uveg')
+      if (use) for (let n = 0; n < 14; n++) bx(base, -0.4 + (hash(n, 1) - 0.5) * 0.36, 1.5 - (t * 1.9 + hash(n, 2)) % 1 * 1.35, -0.02 + (hash(n, 3) - 0.5) * 0.36, 0.018, 0.12, 0.018, '#8fd6ff')
+    }
+    else if (i.t === 'jakuzzi') for (let n = 0; n < (use ? 22 : 10); n++) {
+      const b = (t * 0.8 + hash(n, 4)) % 1
+      on('buborek', base, (hash(n, 1) - 0.5) * 1.5, 0.6, (hash(n, 2) - 0.5) * 1.5, sin(b * PI) * (0.14 + hash(n, 5) * 0.14))
+    }
+    else if (i.t === 'szauna' && random() < dt * (use ? 5 : 1.2)) puff({ x: i.x + (random() - 0.5) * 80, y: i.y - 5 }, 0.8, { s: 0.3, life: 2 })
+    else if (i.t === 'grill' && random() < dt * (use ? 5 : 1.5)) puff(i, 0.95, { color: '#d9d9d9', s: 0.24, life: 1.5 })
+    else if (i.t === 'szokokut') for (let n = 0; n < 18; n++) {
+      const b = (t * 0.9 + n / 18) % 1
+      const w = n * 2.4
+      on('buborek', base, cos(w) * b * 0.7, 1.15 + b * 0.9 - b * b * 1.75, sin(w) * b * 0.7, 0.1, 0, 0, 0, '#bfeaff')
+    }
+    else if (i.t === 'zongora' && use && random() < dt * 3) puff({ x: i.x + (random() - 0.5) * 40, y: i.y }, 1.3, { key: 'hang', s: 1, life: 1.3 })
   }
-  if (ext === 'dolgozo') {
-    put('iroasztal', 480 * U, 0, -165 * U, 1, 0, 0, 0, '#c98d5e')
-    put('iroasztalX', 480 * U, 0, -165 * U)
-    put('szek', 480 * U, 0, -125 * U)
-    put('szekhat', 480 * U, 0, -125 * U)
-    put('noveny', 590 * U, 0, -165 * U, 1, 0, 0, 0, '#e8574b')
-    put('novenyX', 590 * U, 0, -165 * U)
+  for (const i of h.items) if (i !== edit?.sel) draw(i)
+  if (edit?.sel) {
+    // a kijelölt bútor megemelkedik, alatta sárga keret
+    const [x0, y0, x1, y1] = rect(edit.sel)
+    box(x0 - 5, y0 - 5, x1 + 5, y1 + 5, 0.02, 0.05, '#ffd23f')
+    draw(edit.sel, 0.07 + sin(t * 5) * 0.02)
+    const f = FURN[edit.sel.t]
+    const n = (f.f + edit.sel.r) % 4
+    // kis nyíl: merre néz az eleje
+    if (!f.bed && !f.tree && !f.flat) put('arrow', edit.sel.x * U + [0, 1, 0, -1][n] * ((x1 - x0) / 2 + 22) * U, 0.1, edit.sel.y * U + [1, 0, -1, 0][n] * ((y1 - y0) / 2 + 22) * U, 0.42, n * PI / 2, -PI / 2)
   }
 
   // ── kert és környék ──
-  for (let i = 0; i < 8; i++) box(284, -34 - i * 24, 316, -16 - i * 24, -0.02, 0.05, i % 2 ? '#d8cfbd' : '#cbc1ad')
-  for (let i = 0; i < 70; i++) {
-    const x = -310 + hash(i, 21) * 1060
-    const y = -460 + hash(i, 22) * 1060
-    if (x > -95 && x < 640 && y > -210 && y < 560) continue
-    put(i % 3 ? 'tuft' : 'daisy', x * U, 0, y * U, 1.2 + hash(i, 4) * 0.5, i)
+  const out = (x, y) => roomAt(h, x, y) === 0
+  for (let i = 0; i < 8; i++) if (out(306, -25 - i * 24)) box(290, -34 - i * 24, 322, -16 - i * 24, -0.02, 0.05, i % 2 ? '#d8cfbd' : '#cbc1ad')
+  const { x0, y0, x1, y1 } = YARD
+  for (let i = 0; i < 90; i++) {
+    const x = x0 + hash(i, 21) * (x1 - x0)
+    const y = y0 + hash(i, 22) * (y1 - y0)
+    if (out(x, y)) put(i % 3 ? 'tuft' : 'daisy', x * U, 0, y * U, 1.2 + hash(i, 4) * 0.5, i)
   }
-  for (let x = -330; x < 770; x += 51) for (const y of [-490, 625]) put('rail', (x + 25) * U, 0, y * U, 1)
-  for (let y = -490; y < 620; y += 51) for (const x of [-332, 772]) put('rail', x * U, 0, (y + 25) * U, 1, PI / 2)
-  for (let i = 0; i < 44; i++) {
-    const a = i / 44 * PI * 2
-    put(i % 3 ? 'oak' : 'pine', (220 + cos(a) * 800) * U, 0, (70 + sin(a) * 780) * U, 1.2 + hash(i, 9) * 0.6, i)
+  for (let x = x0; x < x1; x += 51) for (const y of [y0 - 20, y1 + 20]) put('rail', (x + 25) * U, 0, y * U, 1)
+  for (let y = y0 - 20; y < y1 + 20; y += 51) for (const x of [x0 - 10, x1 + 20]) put('rail', x * U, 0, (y + 25) * U, 1, PI / 2)
+  for (let i = 0; i < 48; i++) {
+    const w = i / 48 * PI * 2
+    put(['oak', 'pine', 'birch', 'oak', 'blossom', 'pine', 'maple', 'willow'][i % 8], (221 + cos(w) * 960) * U, 0, (68 + sin(w) * 900) * U, 1.2 + hash(i, 9) * 0.6, i)
   }
-  put('ring', EXIT.x * U, 0.04, EXIT.y * U, 1.1 + sin(t * 3) * 0.05, 0, 0, 0, '#ffe04a')
-  label('exit', EXIT.x * U, 0.4, EXIT.y * U, 'pad', ['🌾 Vissza a farmra'])
 
-  // ── házimunka ──
-  for (const id in CHORES) {
-    if (!choreReady(s, m, id) || (m.a.here && m.a.job === id)) continue
-    const c = CHORES[id]
-    put('ring', c.x * U, 0.05, c.y * U, 0.85 + sin(t * 4) * 0.05, 0, 0, 0, '#5fd35a')
-    label(`ch${id}`, c.x * U, m.doing === id ? 1.9 : 0.5, c.y * U, m.doing === id ? 'prog' : 'dark', m.doing === id ? [c.e, m.prog] : [c.e])
+  // ── szerkesztés: rács, készülő fal, kijelölt szoba ──
+  if (edit) {
+    if (edit.tab === 'fal') {
+      for (let x = GX[0]; x <= GX[1]; x++) box(x * T - 0.6, y0, x * T + 0.6, y1, 0.03, 0.012, '#ffffff')
+      for (let y = GY[0]; y <= GY[1]; y++) box(x0, y * T - 0.6, x1, y * T + 0.6, 0.03, 0.012, '#ffffff')
+      if (edit.keys && !edit.erase) for (const k of edit.keys) {
+        const [d, a0, b0] = k.split(',')
+        const [x, y] = [a0 * T, b0 * T]
+        const c = edit.poor ? '#ff5a4a' : '#5fd35a'
+        d === 'h' ? box(x, y - 6, x + T, y + 6, 0, 0.8, c) : box(x - 6, y, x + 6, y + T, 0, 0.8, c)
+      }
+      if (edit.node) put('ring', edit.node[0] * T * U, 0.1, edit.node[1] * T * U, 0.6, 0, 0, 0, '#ffe04a')
+    }
+    else if (edit.tab === 'szoba' && edit.room > 0) {
+      for (const [x, y] of p.cells[edit.room]) box((x + 0.42) * T, (y + 0.42) * T, (x + 0.58) * T, (y + 0.58) * T, 0.03, 0.02 + sin(t * 4) * 0.006, '#ffe04a')
+    }
+  }
+  else {
+    if (exitOpen(h)) {
+      put('ring', EXIT.x * U, 0.04, EXIT.y * U, 1.1 + sin(t * 3) * 0.05, 0, 0, 0, '#ffe04a')
+      label('exit', EXIT.x * U, 0.4, EXIT.y * U, 'pad', ['🌾 Vissza a farmra'])
+    }
+    // ── házimunka ──
+    for (const id in CHORES) {
+      if (a.here && (a.job === id || (id === 'agyaz' && a.job === 'tv'))) continue
+      const c = choreAt(s, m, id)
+      if (!c) continue
+      const e = CHORES[id].e
+      put('ring', c.x * U, 0.07, c.y * U, 0.85 + sin(t * 4) * 0.05, 0, 0, 0, '#5fd35a')
+      label(`ch${id}`, c.x * U, m.doing === id ? 1.9 : 0.5, c.y * U, m.doing === id ? 'prog' : 'dark', m.doing === id ? [e, m.prog] : [e])
+    }
   }
 
   // ── Atesz ──
-  const a = m.a
   if (a.here) {
-    const there = !a.path.length
-    const film = there && a.job === 'tv'
-    const x = film ? 525 : a.x
-    const y = a.y
-    a.vd = (a.vd ?? a.dir) + Math.atan2(sin(a.dir - (a.vd ?? a.dir)), cos(a.dir - (a.vd ?? a.dir))) * 0.18
-    person({ x: x * U, z: y * U, y: film ? 0.2 : 0, dir: a.vd, t, moving: a.moving, top: '#26486e', print: g.atesz.print ?? 'king', pants: '#4a4a55', hair: '#54331c', head: 'headA', short: true, s: 1.12, pose: there ? (JOBS[a.job].sit ? 'sit' : 'wash') : null })
-    if (a.say) label('atesz', x * U, 1.95, y * U, 'say', [a.say])
-    else label('atesz', x * U, 1.85, y * U, 'dark', [film && m.filmNext <= 0 && !(m.film > 0) ? '💗 Atesz' : ' Atesz'])
-    if (film && m.filmNext <= 0 && !(m.film > 0) && !m.seat) put('ring', FILM_SEAT.x * U, 0.05, FILM_SEAT.y * U, 1.1 + sin(t * 4) * 0.06, 0, 0, 0, '#ff8fb0')
-    if (there && a.job === 'mosogat' && random() < dt * 5) fly({ key: 'puff', mode: 'puff', x: x * U + 0.1, y: 0.95, z: y * U - 0.5, vx: (random() - 0.5) * 0.3, vy: 0.5, s: 0.13, life: 0.9 })
+    const q = ateszAt(m)
+    a.vd = (a.vd ?? q.dir) + Math.atan2(sin(q.dir - (a.vd ?? q.dir)), cos(q.dir - (a.vd ?? q.dir))) * 0.18
+    const film = a.job === 'tv' && a.item && !a.path.length
+    person({ x: q.x * U, z: q.y * U, y: q.up, dir: a.vd, t, moving: a.moving || q.pose === 'fut', top: q.water ? '#f6cba6' : '#26486e', print: q.water ? null : g.atesz.print ?? 'king', pants: '#4a4a55', hair: '#54331c', head: 'headA', short: true, s: 1.12, pose: q.pose })
+    const ready = film && m.filmNext <= 0 && !(m.film > 0)
+    if (a.say) label('atesz', q.x * U, 1.95 + q.up, q.y * U, 'say', [a.say])
+    else if (!edit) label('atesz', q.x * U, 1.85 + q.up, q.y * U, 'dark', [ready ? '💗 Atesz' : ' Atesz'])
+    const st = ready && !m.seat && !edit && standOf(h, a.item)
+    if (st) put('ring', st.x * U, 0.07, st.y * U, 1.1 + sin(t * 4) * 0.06, 0, 0, 0, '#ff8fb0')
+    if (a.job === 'mosogat' && q.pose === 'wash' && random() < dt * 5) puff({ x: a.x + sin(a.dir) * 25, y: a.y + cos(a.dir) * 25 }, 0.95, { vx: (random() - 0.5) * 0.3, s: 0.13, life: 0.9 })
   }
 
   // ── Noémi ──
-  const seat = m.seat === 'agy' ? FILM_SEAT : SEATS[m.seat]
-  let [x, y, up] = [m.x, m.y, 0]
-  let dir = m.dir
-  if (seat) {
-    ;[x, y] = seat.at
-    up = m.seat === 'agy' ? 0.2 : seat.up ?? 0
-    dir = seat.dir
-    if (seat.swing) {
-      const q = sin(t * 2.3) * 0.55
-      y -= sin(q) * 1.68 * 50
-      up = 2.14 - cos(q) * 1.68 - 0.36
-    }
+  const seat = m.seat ? seatOf(m.seat) : null
+  let { x, y } = seat ?? m
+  let up = seat?.up ?? 0
+  const dir = seat ? seat.dir : m.dir
+  if (seat?.swing) {
+    const q = swingAt(t)
+    x += sin(dir) * sin(q) * 1.68 * 50
+    y += cos(dir) * sin(q) * 1.68 * 50
+    up = 2.14 - cos(q) * 1.68 - 0.36
   }
   m.vd = (m.vd ?? dir) + Math.atan2(sin(dir - (m.vd ?? dir)), cos(dir - (m.vd ?? dir))) * 0.25
-  const pose = seat ? 'sit' : m.doing ? CHORES[m.doing].pose : null
-  person({ x: x * U, z: y * U, y: up, dir: m.vd, t, moving: m.moving, dress: true, top: DRESS[s.dress] ?? DRESS[0], pants: '#fbd5b3', hair: HAIR[s.hair] ?? HAIR[0], long: true, pose })
-  if (m.doing === 'locsol' && random() < dt * 30) fly({ key: 'chip', mode: 'fall', x: x * U - 0.5, y: 0.9, z: y * U, vx: -2 - random(), vy: 1, vz: random() - 0.5, s: 0.5, life: 0.7, color: '#8fd6ff' })
+  const pose = seat?.pose ?? (m.doing ? CHORES[m.doing].pose : null)
+  person({ x: x * U, z: y * U, y: up, dir: m.vd, t, moving: m.moving || pose === 'fut', dress: !seat?.water, top: seat?.water ? '#ef6f8f' : DRESS[s.dress] ?? DRESS[0], pants: '#fbd5b3', hair: HAIR[s.hair] ?? HAIR[0], long: true, pose })
+  if (m.say) label('noemi', x * U, 1.8 + up, y * U, 'say', [m.say])
+  if (m.doing === 'locsol' && random() < dt * 30) fly({ key: 'chip', mode: 'fall', x: x * U + sin(m.dir) * 0.5, y: 0.9, z: y * U + cos(m.dir) * 0.5, vx: sin(m.dir) * 2.4 + random() - 0.5, vy: 1, vz: cos(m.dir) * 2.4 + random() - 0.5, s: 0.5, life: 0.7, color: '#8fd6ff' })
   if (s.love > 0 && random() < dt * 5) heart(x * U + (random() - 0.5) * 0.7, 0.9 + up + random() * 0.6, y * U - 0.2, 0.55)
 
-  // tacskó: a kosarában heverészik az előszobában
+  // tacskó: a kutyaágyában heverészik, ha van; különben az előszobában
   if (s.up.cat) {
-    put('szonyeg', 118 * U, 0, 312 * U, 0.42, 0, 0, 0, '#c2402f')
-    m.dog ??= { x: 118, y: 312, hop: 0 }
-    m.dog.hop = a.here && !a.path.length && hypot(m.x - 118, m.y - 312) < 70 ? 1 : 0
-    animal('cat', m.dog, g, 0, false, 118, 312)
+    const b = h.items.find(i => i.t === 'kutyaagy') ?? { x: 306, y: 100 }
+    const d = m.dog ??= { x: b.x, y: b.y, hop: 0 }
+    Object.assign(d, { x: b.x, y: b.y, hop: a.here && !a.path.length && hypot(m.x - b.x, m.y - b.y) < 70 ? 1 : 0 })
+    animal('cat', d, g, 0, false, b.x, b.y)
   }
-  return { x: x * U, z: Math.min(y, m.y + 10) * U + abs(0) }
 }
-export { FURN_BY }
